@@ -5,8 +5,9 @@ const VALID_CLASSES = Object.keys(MATERIALS) as MaterialClassId[];
 
 const DEFAULT_MODEL_CHAIN = [
   'gemini-3.5-flash-lite',
-  'gemini-3.6-flash',
   'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-2.5-flash-lite',
 ];
 
 function stripBase64Prefix(input: string): string {
@@ -129,8 +130,7 @@ Return ONLY valid JSON with keys:
       if (!geminiRes.ok) {
         lastStatus = geminiRes.status;
         lastErrorText = await geminiRes.text();
-        // Auto-retry next model in chain if model ID is unavailable or overloaded
-        if (geminiRes.status === 404 || geminiRes.status === 503) {
+        if (geminiRes.status === 404 || geminiRes.status === 503 || geminiRes.status === 429) {
           continue;
         }
         return NextResponse.json(

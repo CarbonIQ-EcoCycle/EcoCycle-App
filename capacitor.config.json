@@ -1,0 +1,9 @@
+﻿{
+  "appId": "com.ecocycle.app",
+  "appName": "EcoCycle",
+  "webDir": "public",
+  "server": {
+    "url": "https://REPLACE_WITH_YOUR_VERCEL_URL",
+    "cleartext": false
+  }
+}

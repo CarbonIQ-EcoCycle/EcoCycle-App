@@ -1,9 +1,9 @@
-﻿{
-    "appId":  "com.ecocycle.app",
-    "appName":  "EcoCycle",
-    "webDir":  "public",
-    "server":  {
-                   "url":  "https://eco-cycle-app-iota.vercel.app",
-                   "cleartext":  false
-               }
+{
+  "appId": "com.ecocycle.app",
+  "appName": "EcoCycle",
+  "webDir": "public",
+  "server": {
+    "url": "https://eco-cycle-app-iota.vercel.app",
+    "cleartext": false
+  }
 }

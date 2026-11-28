@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { MATERIALS, type MaterialClassId } from '@/lib/taxonomy';
 
-const VALID_CLASSES = Object.keys(MATERIALS) as MaterialClassId[];
+const VALID_CLASSES = Object.keys(MATERIALS) as MaterialClassId[]
 
 export async function POST(req: NextRequest) {
   const apiKey = process.env.GEMINI_API_KEY;

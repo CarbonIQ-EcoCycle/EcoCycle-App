@@ -120,7 +120,7 @@ const THERMAL_OPTIONS = [
 ];
 
 function getMaterialMeta(id: MaterialClassId): MaterialMeta {
-  const fromTaxonomy = (MATERIALS as Record<string, Record<string, unknown>>)[id];
+  const fromTaxonomy = (MATERIALS as unknown as Record<string, Record<string, unknown>>)[id];
   const fb = FALLBACK_META[id] ?? {
     label: id.replaceAll('_', ' '),
     stream: 'DOMESTIC_PLASTIC_PACKAGING',

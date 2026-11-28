@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { MATERIALS, type MaterialClassId } from '@/lib/taxonomy';
 
-export const runtime = 'nodejs';
-
 const VALID_CLASSES = Object.keys(MATERIALS) as MaterialClassId[];
 const BUCKET_NAME = 'training-dataset';
 const TARGET_PER_CLASS = 300;

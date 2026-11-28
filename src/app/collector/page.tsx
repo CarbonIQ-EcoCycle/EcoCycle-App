@@ -1,145 +1,457 @@
-﻿'use client';
+'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { db, syncOfflineQueue, type LocalCollectorBatch, type LocalWasteEvent } from '@/lib/offlineDb';
-import type { MaterialStream } from '@/lib/taxonomy';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Truck,
+  PlusCircle,
+  CheckCircle2,
+  Copy,
+  Check,
+  Lock,
+  RefreshCw,
+  AlertTriangle,
+  PackageCheck,
+} from 'lucide-react';
+import { getBrowserSupabase } from '@/lib/supabaseClient';
+
+type StreamType = 'DOMESTIC_PLASTIC_PACKAGING' | 'CBAM_SCRAP_METAL';
+
+interface OpenEventRow {
+  event_uuid: string;
+  material_class: string;
+  material_stream: string;
+  zone_code: string;
+  est_weight_kg: number;
+  batch_uuid: string | null;
+  i_gate_confirmed: boolean;
+  created_at: string;
+}
+
+interface BatchRow {
+  batch_uuid: string;
+  material_stream: string;
+  zone_code: string;
+  status: string;
+  est_total_weight_kg: number;
+  verified_batch_kg: number | null;
+  created_at: string;
+}
+
+const ZONES = ['UG_LEGON', 'MADINA', 'EAST_LEGON', 'OSU', 'ACCRA_CENTRAL'];
+
+function newUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function statusPill(status: string): string {
+  if (status === 'VERIFIED') return 'bg-[#AEEDCB] text-[#193B33]';
+  if (status === 'DISCREPANCY_REVIEW') return 'bg-rose-100 text-rose-800';
+  if (status === 'IN_TRANSIT') return 'bg-amber-100 text-amber-900';
+  return 'bg-[#F4F7F5] text-[#306D52] ring-1 ring-[#D3DBD6]';
+}
 
 export default function CollectorPage() {
-  const [stream, setStream] = useState<MaterialStream>('DOMESTIC_PLASTIC_PACKAGING');
-  const [activeBatch, setActiveBatch] = useState<LocalCollectorBatch | null>(null);
-  const [openJobs, setOpenJobs] = useState<LocalWasteEvent[]>([]);
-  const [msg, setMsg] = useState('');
+  const [stream, setStream] = useState<StreamType>('DOMESTIC_PLASTIC_PACKAGING');
+  const [zoneCode, setZoneCode] = useState('UG_LEGON');
 
-  async function refresh() {
-    const batches = await db.collector_batches
-      .where('status')
-      .equals('OPEN')
-      .toArray();
-    setActiveBatch(batches[0] ?? null);
+  const [batches, setBatches] = useState<BatchRow[]>([]);
+  const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
+  const [openEvents, setOpenEvents] = useState<OpenEventRow[]>([]);
 
-    const jobs = await db.waste_events
-      .filter((e) => e.dispatchable && !e.i_gate_confirmed && e.material_stream === stream)
-      .toArray();
-    setOpenJobs(jobs.sort((a, b) => b.est_weight_kg - a.est_weight_kg));
-  }
+  const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    const supabase = getBrowserSupabase();
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const [{ data: batchData, error: bErr }, { data: eventData, error: eErr }] =
+        await Promise.all([
+          supabase
+            .from('collector_batches')
+            .select(
+              'batch_uuid, material_stream, zone_code, status, est_total_weight_kg, verified_batch_kg, created_at'
+            )
+            .order('created_at', { ascending: false })
+            .limit(15),
+          supabase
+            .from('waste_events')
+            .select(
+              'event_uuid, material_class, material_stream, zone_code, est_weight_kg, batch_uuid, i_gate_confirmed, created_at'
+            )
+            .eq('dispatchable', true)
+            .eq('i_hub_verified', false)
+            .order('created_at', { ascending: false })
+            .limit(30),
+        ]);
+
+      if (bErr) setErrorMsg(bErr.message);
+      if (eErr) setErrorMsg(eErr.message);
+
+      const nextBatches = (batchData ?? []) as BatchRow[];
+      setBatches(nextBatches);
+      setOpenEvents((eventData ?? []) as OpenEventRow[]);
+
+      if (!activeBatchId) {
+        const firstOpen = nextBatches.find((b) => b.status === 'OPEN');
+        if (firstOpen) setActiveBatchId(firstOpen.batch_uuid);
+      }
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to load collector data.');
+    } finally {
+      setLoading(false);
+    }
+  }, [activeBatchId]);
 
   useEffect(() => {
-    refresh();
-  }, [stream]);
+    void loadData();
+  }, [loadData]);
 
-  async function startBatch() {
-    const batch: LocalCollectorBatch = {
-      batch_uuid: crypto.randomUUID(),
-      collector_id: '00000000-0000-0000-0000-000000000001',
+  async function handleStartBatch() {
+    setErrorMsg(null);
+    setBanner(null);
+    const supabase = getBrowserSupabase();
+    if (!supabase) return;
+
+    const { data: authData } = await supabase.auth.getUser();
+    if (!authData.user) {
+      setErrorMsg('Sign in on /login with a Roaming Collector account to create a manifest.');
+      return;
+    }
+
+    const batchUuid = newUuid();
+    const { error } = await supabase.from('collector_batches').insert({
+      batch_uuid: batchUuid,
+      collector_id: authData.user.id,
       material_stream: stream,
-      zone_code: 'UG_LEGON',
+      zone_code: zoneCode,
       status: 'OPEN',
       est_total_weight_kg: 0,
-      verified_batch_kg: null,
-      discrepancy_pct: null,
-      synced: 0,
-      created_at: new Date().toISOString()
-    };
-    await db.collector_batches.add(batch);
-    setMsg(`Opened batch ${batch.batch_uuid}`);
-    await refresh();
+    });
+
+    if (error) {
+      setErrorMsg(error.message);
+      return;
+    }
+
+    setActiveBatchId(batchUuid);
+    setBanner(`Started new ${stream === 'CBAM_SCRAP_METAL' ? 'CBAM Scrap Metal' : 'Domestic Plastic'} manifest.`);
+    await loadData();
   }
 
-  async function confirmGatePickup(ev: LocalWasteEvent) {
-    if (!activeBatch) return setMsg('Open a collector batch first.');
+  async function handleConfirmGate(ev: OpenEventRow) {
+    setErrorMsg(null);
+    setBanner(null);
+    const supabase = getBrowserSupabase();
+    if (!supabase) return;
+
+    const activeBatch = batches.find((b) => b.batch_uuid === activeBatchId);
+    if (!activeBatch || activeBatch.status !== 'OPEN') {
+      setErrorMsg('Select or start an OPEN roaming batch first.');
+      return;
+    }
     if (activeBatch.material_stream !== ev.material_stream) {
-      return setMsg('Stream mismatch blocked: keep plastics separate from CBAM scrap metals.');
+      setErrorMsg(
+        `Stream separation enforced: cannot attach a ${ev.material_stream} pickup to a ${activeBatch.material_stream} batch.`
+      );
+      return;
     }
 
-    await db.waste_events.update(ev.event_uuid, {
-      batch_uuid: activeBatch.batch_uuid,
-      i_gate_confirmed: true,
-      synced: 0
-    });
+    const { error } = await supabase
+      .from('waste_events')
+      .update({ batch_uuid: activeBatch.batch_uuid, i_gate_confirmed: true })
+      .eq('event_uuid', ev.event_uuid);
 
-    const newTotal = activeBatch.est_total_weight_kg + ev.est_weight_kg;
-    await db.collector_batches.update(activeBatch.batch_uuid, {
-      est_total_weight_kg: Number(newTotal.toFixed(2)),
-      synced: 0
-    });
-
-    setMsg(`Attached ${ev.est_weight_kg} kg to manifest.`);
-    await refresh();
-  }
-
-  async function sealForHub() {
-    if (!activeBatch) return;
-    await db.collector_batches.update(activeBatch.batch_uuid, {
-      status: 'IN_TRANSIT',
-      synced: 0
-    });
-    setMsg(`Batch sealed for Hub Weighbridge. Copy ID: ${activeBatch.batch_uuid}`);
-    try {
-      await syncOfflineQueue();
-    } catch {
-      /* queued offline */
+    if (error) {
+      setErrorMsg(error.message);
+      return;
     }
-    await refresh();
+
+    const newTotal = Number(activeBatch.est_total_weight_kg || 0) + Number(ev.est_weight_kg || 0);
+    await supabase
+      .from('collector_batches')
+      .update({ est_total_weight_kg: Number(newTotal.toFixed(2)) })
+      .eq('batch_uuid', activeBatch.batch_uuid);
+
+    setBanner(`Gate-confirmed ${ev.material_class.replaceAll('_', ' ')} (${ev.est_weight_kg} kg) into active manifest.`);
+    await loadData();
   }
+
+  async function handleSealBatch(batchUuid: string) {
+    setErrorMsg(null);
+    setBanner(null);
+    const supabase = getBrowserSupabase();
+    if (!supabase) return;
+
+    const { error } = await supabase
+      .from('collector_batches')
+      .update({ status: 'IN_TRANSIT' })
+      .eq('batch_uuid', batchUuid);
+
+    if (error) {
+      setErrorMsg(error.message);
+      return;
+    }
+
+    setBanner('Manifest sealed as IN_TRANSIT — ready for Stage-2 Hub Weighbridge lock.');
+    await loadData();
+  }
+
+  function copyBatchUuid(id: string) {
+    void navigator.clipboard.writeText(id);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1800);
+  }
+
+  const activeBatch = batches.find((b) => b.batch_uuid === activeBatchId) ?? null;
 
   return (
-    <main className="mx-auto max-w-md p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Roaming Collector Manifest</h1>
-        <Link href="/" className="text-xs underline">Home</Link>
-      </div>
-
-      <select
-        value={stream}
-        onChange={(e) => setStream(e.target.value as MaterialStream)}
-        className="w-full rounded border px-3 py-2 text-sm"
-      >
-        <option value="DOMESTIC_PLASTIC_PACKAGING">Domestic Plastic Packaging</option>
-        <option value="CBAM_SCRAP_METAL">CBAM Scrap Metal (Iron/Steel/Aluminium)</option>
-      </select>
-
-      {activeBatch ? (
-        <div className="rounded-lg border bg-gray-50 p-3 space-y-2 text-sm text-black">
-          <p className="font-semibold">Active Manifest ({activeBatch.material_stream})</p>
-          <p className="font-mono text-xs break-all select-all">{activeBatch.batch_uuid}</p>
-          <p>Gate-Confirmed Total: <strong>{activeBatch.est_total_weight_kg} kg</strong></p>
+    <div className="space-y-5">
+      {/* Header Banner */}
+      <section className="rounded-3xl bg-[#193B33] p-5 text-white shadow-md sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#AEEDCB]">
+              02 • Stage-1 Gate Confirmation
+            </p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
+              Roaming Collector Manifest
+            </h1>
+            <p className="mt-1 text-xs leading-relaxed text-white/80 sm:text-sm">
+              Batch gate-confirmed pickups by weight while enforcing strict separation between domestic plastics and EU CBAM scrap metals.
+            </p>
+          </div>
           <button
-            onClick={sealForHub}
-            className="w-full rounded bg-blue-700 py-2 text-xs font-semibold text-white"
+            type="button"
+            onClick={() => void loadData()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20"
           >
-            Seal Manifest for Hub Weighbridge
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
           </button>
         </div>
-      ) : (
-        <button
-          onClick={startBatch}
-          className="w-full rounded bg-black py-2.5 text-sm font-semibold text-white"
-        >
-          Start New Roaming Batch
-        </button>
+      </section>
+
+      {errorMsg && (
+        <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-semibold text-rose-800">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
       )}
 
-      <div className="space-y-2">
-        <h2 className="text-sm font-semibold">Open Pickups (Sorted by Weight)</h2>
-        {openJobs.length === 0 && <p className="text-xs text-gray-500">No open dispatchable loads.</p>}
-        {openJobs.map((job) => (
-          <div key={job.event_uuid} className="flex items-center justify-between rounded border p-3">
-            <div className="text-xs">
-              <p className="font-semibold">{job.material_class}</p>
-              <p>{job.zone_code} · {job.est_weight_kg} kg</p>
-            </div>
-            <button
-              onClick={() => confirmGatePickup(job)}
-              className="rounded bg-green-700 px-3 py-1.5 text-xs font-semibold text-white"
-            >
-              Confirm Gate
-            </button>
-          </div>
-        ))}
-      </div>
+      {banner && (
+        <div className="flex items-start gap-2 rounded-2xl border border-[#306D52]/30 bg-[#AEEDCB]/30 p-3.5 text-xs font-semibold text-[#193B33]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#306D52]" />
+          <span>{banner}</span>
+        </div>
+      )}
 
-      {msg && <p className="text-xs font-medium text-blue-800 break-all">{msg}</p>}
-    </main>
+      {/* Create Batch Card */}
+      <section className="rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-sm font-bold text-[#193B33]">Start New Roaming Batch</h2>
+        <p className="mt-0.5 text-xs text-[#5C6B65]">
+          Each manifest locks to one stream—plastics and CBAM scrap metals can never mix.
+        </p>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <select
+            value={stream}
+            onChange={(e) => setStream(e.target.value as StreamType)}
+            className="rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-xs font-bold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+          >
+            <option value="DOMESTIC_PLASTIC_PACKAGING">Domestic Plastic Packaging</option>
+            <option value="CBAM_SCRAP_METAL">EU CBAM Scrap Metal</option>
+          </select>
+
+          <select
+            value={zoneCode}
+            onChange={(e) => setZoneCode(e.target.value)}
+            className="rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-xs font-bold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+          >
+            {ZONES.map((z) => (
+              <option key={z} value={z}>
+                {z.replaceAll('_', ' ')}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => void handleStartBatch()}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#306D52] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#193B33]"
+          >
+            <PlusCircle className="h-4 w-4" />
+            Start New Batch
+          </button>
+        </div>
+      </section>
+
+      {/* Active & Recent Batches */}
+      <section className="space-y-3">
+        <h2 className="px-1 text-sm font-bold uppercase tracking-wider text-[#306D52]">
+          Your Manifests ({batches.length})
+        </h2>
+
+        {batches.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#D3DBD6] bg-white p-6 text-center text-xs text-[#5C6B65]">
+            No roaming batches yet. Sign in as a Collector and start a new batch above.
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {batches.map((b) => {
+              const selected = b.batch_uuid === activeBatchId;
+              return (
+                <div
+                  key={b.batch_uuid}
+                  onClick={() => setActiveBatchId(b.batch_uuid)}
+                  className={`cursor-pointer rounded-2xl border p-4 shadow-sm transition ${
+                    selected
+                      ? 'border-[#306D52] bg-[#AEEDCB]/15 ring-1 ring-[#306D52]'
+                      : 'border-[#D3DBD6] bg-white hover:border-[#306D52]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${statusPill(b.status)}`}
+                      >
+                        {b.status.replaceAll('_', ' ')}
+                      </span>
+                      <p className="mt-1.5 text-sm font-extrabold text-[#193B33]">
+                        {b.material_stream === 'CBAM_SCRAP_METAL'
+                          ? 'EU CBAM Scrap Metal'
+                          : 'Domestic Plastics'}
+                      </p>
+                      <p className="text-[11px] text-[#5C6B65]">
+                        {b.zone_code.replaceAll('_', ' ')} • Est.{' '}
+                        <strong className="text-[#193B33]">{b.est_total_weight_kg} kg</strong>
+                        {b.verified_batch_kg !== null && (
+                          <> • Hub: <strong>{b.verified_batch_kg} kg</strong></>
+                        )}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        copyBatchUuid(b.batch_uuid);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#D3DBD6] bg-white px-2 py-1 text-[10px] font-bold text-[#193B33] hover:bg-[#F4F7F5]"
+                      title="Copy Batch UUID for Hub Weighbridge"
+                    >
+                      {copiedId === b.batch_uuid ? (
+                        <>
+                          <Check className="h-3 w-3 text-[#306D52]" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          UUID
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {b.status === 'OPEN' && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleSealBatch(b.batch_uuid);
+                      }}
+                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#193B33] px-3 py-2 text-xs font-bold text-[#AEEDCB] transition hover:bg-[#306D52] hover:text-white"
+                    >
+                      <Lock className="h-3.5 w-3.5" />
+                      Seal Manifest for Hub Weighbridge
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Open Dispatchable Pickups */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[#306D52]">
+            Open Household &amp; Scrap Pickups ({openEvents.length})
+          </h2>
+          {activeBatch && (
+            <span className="text-[11px] font-semibold text-[#5C6B65]">
+              Active: {activeBatch.batch_uuid.slice(0, 8)}
+            </span>
+          )}
+        </div>
+
+        {openEvents.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#D3DBD6] bg-white p-6 text-center text-xs text-[#5C6B65]">
+            No open dispatchable pickups right now. Scan a recyclable plastic or scrap metal item on /scan first.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {openEvents.map((ev) => (
+              <div
+                key={ev.event_uuid}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-xs"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F7F5] text-[#306D52]">
+                    {ev.i_gate_confirmed ? (
+                      <PackageCheck className="h-5 w-5" />
+                    ) : (
+                      <Truck className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-[#193B33]">
+                      {ev.material_class.replaceAll('_', ' ')}
+                    </p>
+                    <p className="text-xs text-[#5C6B65]">
+                      {ev.zone_code.replaceAll('_', ' ')} •{' '}
+                      <strong className="text-[#193B33]">{ev.est_weight_kg} kg</strong> •{' '}
+                      {ev.material_stream === 'CBAM_SCRAP_METAL' ? 'CBAM Metal' : 'Plastic'}
+                    </p>
+                  </div>
+                </div>
+
+                {ev.i_gate_confirmed ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#AEEDCB]/50 px-3 py-1 text-xs font-bold text-[#193B33]">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#306D52]" />
+                    Gate Confirmed
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void handleConfirmGate(ev)}
+                    className="rounded-xl bg-[#306D52] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#193B33]"
+                  >
+                    Confirm Gate
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

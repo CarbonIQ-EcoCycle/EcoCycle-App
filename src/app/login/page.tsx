@@ -1,119 +1,363 @@
-﻿'use client';
+'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
-import { syncOfflineQueue } from '@/lib/offlineDb';
+import React, { useEffect, useState } from 'react';
+import {
+  ShieldCheck,
+  LogIn,
+  UserPlus,
+  LogOut,
+  CheckCircle2,
+  AlertTriangle,
+  Loader2,
+  UserCheck,
+} from 'lucide-react';
+import { getBrowserSupabase } from '@/lib/supabaseClient';
+
+type EcoRole =
+  | 'HOUSEHOLD_AUDITOR'
+  | 'ROAMING_COLLECTOR'
+  | 'HUB_WEIGHBRIDGE'
+  | 'EPA_VIEWER';
+
+const ROLES: { id: EcoRole; label: string; desc: string }[] = [
+  {
+    id: 'HOUSEHOLD_AUDITOR',
+    label: 'Household / Campus Auditor',
+    desc: 'Scan recyclables, log post-EPS packs, and list pickups.',
+  },
+  {
+    id: 'ROAMING_COLLECTOR',
+    label: 'Roaming Collector',
+    desc: 'Confirm gate pickups and seal homogeneous stream manifests.',
+  },
+  {
+    id: 'HUB_WEIGHBRIDGE',
+    label: 'Hub Weighbridge Attendant',
+    desc: 'Lock Stage-2 bulk scale weights with ±15% mass balance.',
+  },
+  {
+    id: 'EPA_VIEWER',
+    label: 'EPA / Policy Reviewer',
+    desc: 'Inspect PII-free substitution mix and calibrated PM2.5.',
+  },
+];
+
+const ZONES = ['UG_LEGON', 'MADINA', 'EAST_LEGON', 'OSU', 'ACCRA_CENTRAL'];
 
 export default function LoginPage() {
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('ROAMING_COLLECTOR');
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [msg, setMsg] = useState('');
+  const [role, setRole] = useState<EcoRole>('ROAMING_COLLECTOR');
+  const [zoneCode, setZoneCode] = useState('UG_LEGON');
+
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const [currentUser, setCurrentUser] = useState<{
+    id: string;
+    email: string;
+    role: string;
+    zone: string;
+  } | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setUserEmail(data.user?.email ?? null);
-    });
+    async function loadSession() {
+      const supabase = getBrowserSupabase();
+      if (!supabase) return;
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return;
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role, zone_code')
+        .eq('id', data.user.id)
+        .maybeSingle();
+
+      setCurrentUser({
+        id: data.user.id,
+        email: data.user.email ?? 'Signed-in Operator',
+        role: profile?.role ?? 'HOUSEHOLD_AUDITOR',
+        zone: profile?.zone_code ?? 'UG_LEGON',
+      });
+    }
+    void loadSession();
   }, []);
 
-  async function handleSignUp() {
-    setMsg('Creating pilot account...');
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { role } }
-    });
-    if (error) return setMsg(error.message);
-    setUserEmail(data.user?.email ?? null);
-    setMsg(`Signed up as ${role}. Ready to sync!`);
-  }
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
 
-  async function handleSignIn() {
-    setMsg('Signing in...');
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return setMsg(error.message);
-    setUserEmail(data.user?.email ?? null);
+    const supabase = getBrowserSupabase();
+    if (!supabase) {
+      setErrorMsg('Supabase environment variables are not configured on this deployment.');
+      return;
+    }
+
+    setLoading(true);
     try {
-      const res = await syncOfflineQueue();
-      setMsg(`Signed in. Synced ${res.syncedBatches} batch(es), ${res.syncedEvents} event(s).`);
-    } catch (e: unknown) {
-      setMsg(`Signed in (${e instanceof Error ? e.message : 'offline queue pending'}).`);
+      if (mode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { role, zone_code: zoneCode },
+          },
+        });
+        if (error) throw new Error(error.message || 'Sign-up failed');
+
+        const user = data.user;
+        if (user) {
+          await supabase.from('profiles').upsert(
+            { id: user.id, role, zone_code: zoneCode },
+            { onConflict: 'id' }
+          );
+          setCurrentUser({
+            id: user.id,
+            email: user.email ?? email.trim(),
+            role,
+            zone: zoneCode,
+          });
+        }
+        setSuccessMsg(
+          `Account ready as ${role.replaceAll('_', ' ')}. You can now use Collector and Hub routes.`
+        );
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) throw new Error(error.message || 'Invalid email or password');
+
+        if (data.user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role, zone_code')
+            .eq('id', data.user.id)
+            .maybeSingle();
+
+          setCurrentUser({
+            id: data.user.id,
+            email: data.user.email ?? email.trim(),
+            role: profile?.role ?? 'HOUSEHOLD_AUDITOR',
+            zone: profile?.zone_code ?? 'UG_LEGON',
+          });
+        }
+        setSuccessMsg('Signed in cleanly. Role permissions are now active.');
+      }
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Authentication request failed.'
+      );
+    } finally {
+      setLoading(false);
     }
   }
 
   async function handleSignOut() {
+    const supabase = getBrowserSupabase();
+    if (!supabase) return;
     await supabase.auth.signOut();
-    setUserEmail(null);
-    setMsg('Signed out.');
+    setCurrentUser(null);
+    setSuccessMsg('Signed out.');
   }
 
   return (
-    <main className="mx-auto max-w-md p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Operator Sign-In</h1>
-        <Link href="/" className="text-xs underline">Home</Link>
-      </div>
+    <div className="mx-auto max-w-lg space-y-5">
+      {/* Brand Hero */}
+      <section className="rounded-3xl bg-[#193B33] p-6 text-white shadow-md">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#AEEDCB]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#AEEDCB]">
+          <ShieldCheck className="h-3.5 w-3.5" />
+          Role-Based Access • Supabase RLS
+        </span>
+        <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight">
+          EcoCycle Operator Sign In
+        </h1>
+        <p className="mt-1 text-xs leading-relaxed text-white/80">
+          Household scanning works with zero sign-up. Sign in to manage roaming collector manifests or lock Stage-2 hub weighbridge batches.
+        </p>
+      </section>
 
-      <p className="text-xs text-gray-600">
-        Campus QR scanning (/scan) and the EPA dashboard (/dashboard) require zero sign-in.
-        Sign in here for Roaming Collector manifests or Hub Weighbridge verification locks.
-      </p>
-
-      {userEmail ? (
-        <div className="rounded-lg border p-4 space-y-3">
-          <p className="text-sm">Signed in as <strong>{userEmail}</strong></p>
+      {/* Active Session Card */}
+      {currentUser && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#306D52]/40 bg-[#AEEDCB]/25 p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#193B33] text-[#AEEDCB]">
+              <UserCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-[#193B33]">{currentUser.email}</p>
+              <p className="text-[11px] font-semibold text-[#306D52]">
+                {currentUser.role.replaceAll('_', ' ')} • {currentUser.zone}
+              </p>
+            </div>
+          </div>
           <button
-            onClick={handleSignOut}
-            className="w-full rounded border py-2 text-sm font-semibold"
+            type="button"
+            onClick={() => void handleSignOut()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 text-xs font-bold text-[#193B33] hover:bg-[#F4F7F5]"
           >
+            <LogOut className="h-3.5 w-3.5" />
             Sign Out
           </button>
-        </div>
-      ) : (
-        <div className="rounded-lg border p-4 space-y-3">
-          <input
-            type="email"
-            placeholder="Email address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded border px-3 py-2 text-sm"
-          />
-          <input
-            type="password"
-            placeholder="Password (min 6 chars)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded border px-3 py-2 text-sm"
-          />
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="w-full rounded border px-3 py-2 text-sm"
-          >
-            <option value="ROAMING_COLLECTOR">Roaming Collector</option>
-            <option value="HUB_WEIGHBRIDGE">Hub Weighbridge Attendant</option>
-            <option value="HOUSEHOLD_AUDITOR">Household / Campus Auditor</option>
-          </select>
-          <div className="flex gap-2">
-            <button
-              onClick={handleSignIn}
-              className="flex-1 rounded bg-black py-2 text-sm font-semibold text-white"
-            >
-              Sign In
-            </button>
-            <button
-              onClick={handleSignUp}
-              className="flex-1 rounded border py-2 text-sm font-semibold"
-            >
-              Create Account
-            </button>
-          </div>
-        </div>
+        </section>
       )}
 
-      {msg && <p className="text-xs font-medium text-blue-800">{msg}</p>}
-    </main>
+      {/* Auth Form Card */}
+      <section className="rounded-2xl border border-[#D3DBD6] bg-white p-5 shadow-sm">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F4F7F5] p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signin');
+              setErrorMsg(null);
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+              mode === 'signin'
+                ? 'bg-[#193B33] text-white shadow-xs'
+                : 'text-[#5C6B65] hover:text-[#193B33]'
+            }`}
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signup');
+              setErrorMsg(null);
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+              mode === 'signup'
+                ? 'bg-[#193B33] text-white shadow-xs'
+                : 'text-[#5C6B65] hover:text-[#193B33]'
+            }`}
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            Create Pilot Account
+          </button>
+        </div>
+
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="auth-email"
+              className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
+            >
+              Email Address
+            </label>
+            <input
+              id="auth-email"
+              type="email"
+              required
+              placeholder="operator@ecocycle.gh"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3.5 py-2.5 text-sm font-medium text-[#193B33] focus:border-[#306D52] focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="auth-password"
+              className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
+            >
+              Password
+            </label>
+            <input
+              id="auth-password"
+              type="password"
+              required
+              minLength={6}
+              placeholder="Minimum 6 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3.5 py-2.5 text-sm font-medium text-[#193B33] focus:border-[#306D52] focus:outline-none"
+            />
+          </div>
+
+          {mode === 'signup' && (
+            <>
+              <div className="space-y-2">
+                <span className="block text-xs font-bold uppercase tracking-wider text-[#5C6B65]">
+                  Select Database Role
+                </span>
+                <div className="grid gap-2">
+                  {ROLES.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setRole(item.id)}
+                      className={`rounded-xl border px-3.5 py-2.5 text-left transition ${
+                        role === item.id
+                          ? 'border-[#306D52] bg-[#AEEDCB]/30'
+                          : 'border-[#D3DBD6] bg-[#F4F7F5]/60 hover:border-[#306D52]'
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-[#193B33]">{item.label}</p>
+                      <p className="mt-0.5 text-[11px] text-[#5C6B65]">{item.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="auth-zone"
+                  className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
+                >
+                  Assigned Pilot Zone
+                </label>
+                <select
+                  id="auth-zone"
+                  value={zoneCode}
+                  onChange={(e) => setZoneCode(e.target.value)}
+                  className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+                >
+                  {ZONES.map((z) => (
+                    <option key={z} value={z}>
+                      {z.replaceAll('_', ' ')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+
+          {errorMsg && (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {successMsg && (
+            <div className="flex items-start gap-2 rounded-xl border border-[#306D52]/30 bg-[#AEEDCB]/30 p-3 text-xs font-semibold text-[#193B33]">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#306D52]" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#306D52] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#193B33] disabled:opacity-60"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Processing...
+              </>
+            ) : mode === 'signup' ? (
+              'Create Account & Activate Role'
+            ) : (
+              'Sign In to Workspace'
+            )}
+          </button>
+        </form>
+      </section>
+    </div>
   );
 }

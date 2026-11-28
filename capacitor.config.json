@@ -2,6 +2,7 @@
   "appId": "com.ecocycle.app",
   "appName": "EcoCycle",
   "webDir": "public",
+  "backgroundColor": "#193B33",
   "server": {
     "url": "https://eco-cycle-app-iota.vercel.app",
     "cleartext": false

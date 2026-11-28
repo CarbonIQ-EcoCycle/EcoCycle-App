@@ -22,14 +22,11 @@ jobs:
 
       - uses: android-actions/setup-android@v4
 
-      - name: Accept Android SDK licenses non-interactively
+      - name: Accept all Android SDK licenses
         run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          elif [ -x "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" ]; then
-            yes | "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          fi
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_DIR/licenses"
+          yes | sdkmanager --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
 
       - name: Install dependencies & add Capacitor Android
         run: |
@@ -37,7 +34,22 @@ jobs:
           npm install @capacitor/android
           mkdir -p public
           npx cap add android
-          sed -i '/<uses-permission android:name="android.permission.INTERNET"/a \    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
+          if [ -f android/app/src/main/AndroidManifest.xml ] && ! grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml; then
+            sed -i '/<uses-permission android:name="android.permission.INTERNET"/a \    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
+          fi
+
+      - name: Apply EcoCycle App Icons, Splash Screen & Deep Forest Theme
+        run: |
+          npx --yes @capacitor/assets generate --android \
+            --iconBackgroundColor '#193B33' \
+            --iconBackgroundColorDark '#193B33' \
+            --splashBackgroundColor '#193B33' \
+            --splashBackgroundColorDark '#193B33'
+          if [ -f android/app/src/main/res/values/styles.xml ]; then
+            sed -i 's/<item name="colorPrimary">.*<\/item>/<item name="colorPrimary">#193B33<\/item>/' android/app/src/main/res/values/styles.xml || true
+            sed -i 's/<item name="colorPrimaryDark">.*<\/item>/<item name="colorPrimaryDark">#193B33<\/item>/' android/app/src/main/res/values/styles.xml || true
+            sed -i 's/<item name="colorAccent">.*<\/item>/<item name="colorAccent">#306D52<\/item>/' android/app/src/main/res/values/styles.xml || true
+          fi
           npx cap sync android
 
       - name: Compile standalone APK

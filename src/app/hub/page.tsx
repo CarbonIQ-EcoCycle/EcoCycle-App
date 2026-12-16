@@ -151,7 +151,7 @@ export default function HubPage() {
 
     const supabase = getBrowserSupabase();
     if (!supabase) {
-      setResultErr('Supabase client is not configured.');
+      setResultErr('Connection unavailable. Please refresh and try again.');
       return;
     }
 
@@ -170,7 +170,7 @@ export default function HubPage() {
     setVerifying(false);
 
     if (error) {
-      setResultErr(`Weighbridge RPC error: ${error.message}`);
+      setResultErr("Could not verify batch. Check your Hub Operator sign-in and batch ID.");
       return;
     }
 
@@ -190,11 +190,11 @@ export default function HubPage() {
 
     const supabase = getBrowserSupabase();
     if (!supabase) {
-      setCbamErr('Supabase client is not configured.');
+      setCbamErr('Connection unavailable. Please refresh and try again.');
       return;
     }
     if (!selectedBatch) {
-      setCbamErr('Select a verified CBAM_SCRAP_METAL batch first.');
+      setCbamErr('Select a verified scrap metal batch first.');
       return;
     }
     if (selectedBatch.material_stream !== 'CBAM_SCRAP_METAL') {
@@ -263,7 +263,7 @@ export default function HubPage() {
           </div>
           <h1 className="text-xl font-bold tracking-tight">Hub Verification &amp; CBAM Metal Provenance</h1>
           <p className="text-xs text-white/80 max-w-2xl">
-            Confirm bulk scale weights to unlock collector batches. Verified <span className="font-mono text-[#AEEDCB]">CBAM_SCRAP_METAL</span> batches can attach pre-audit chain-of-custody records (ticket ref, CN code, impurity %, and SHA-256 hash).
+            Confirm bulk scale weights to unlock collector batches. Verified secondary scrap metal batches can attach chain-of-custody details (ticket reference, CN code, impurity deduction, and tamper-evident seal).
           </p>
         </div>
 
@@ -281,7 +281,7 @@ export default function HubPage() {
               href="/login"
               className="rounded-xl bg-[#AEEDCB] text-[#193B33] px-3.5 py-2 text-xs font-bold"
             >
-              Sign In (Hub Role)
+              Hub Operator Sign In
             </Link>
           )}
         </div>
@@ -291,7 +291,7 @@ export default function HubPage() {
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
-            You are viewing in read-only mode. Sign in with a <strong>HUB_WEIGHBRIDGE</strong> account on{' '}
+            You are viewing in read-only mode. Sign in with a <strong>Hub Operator</strong> account on{' '}
             <Link href="/login" className="underline font-bold">/login</Link> to lock weighbridge weights and save CBAM manifests.
           </span>
         </div>
@@ -347,7 +347,7 @@ export default function HubPage() {
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#306D52] hover:bg-[#245540] text-white py-2.5 text-xs font-bold disabled:opacity-60 transition"
             >
               {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scale className="h-4 w-4" />}
-              {verifying ? 'Verifying via Supabase RPC...' : 'Lock Weighbridge Verification'}
+              {verifying ? 'Verifying weight...' : 'Lock Weighbridge Verification'}
             </button>
 
             {resultMsg && (
@@ -369,10 +369,10 @@ export default function HubPage() {
             <div className="rounded-2xl border border-[#D6E3DC] bg-[#EEF6F2] p-4 text-xs text-[#193B33] space-y-1">
               <div className="font-bold flex items-center gap-1.5">
                 <Lock className="h-4 w-4 text-[#306D52]" />
-                Non-CBAM Domestic Stream ({selectedBatch.material_stream})
+                Domestic Recycling Stream
               </div>
               <p className="text-[#4A635C]">
-                Plastics, food packaging, e-waste, and organic streams are strictly excluded from EU/UK CBAM reporting at both the UI and PostgreSQL trigger level. This batch reports only to the Ghana EPA &amp; local circularity dashboard.
+                Plastics, food packaging, e-waste, and organics are tracked strictly for local recycling and Ghana EPA reporting - never mixed into CBAM metal records.
               </p>
             </div>
           )}
@@ -549,7 +549,7 @@ export default function HubPage() {
 
           {loading ? (
             <div className="rounded-2xl border border-[#D6E3DC] bg-white p-5 text-xs text-[#4A635C]">
-              Loading collector batches from Supabase...
+              Loading collector batches...
             </div>
           ) : batches.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#D6E3DC] bg-white p-6 text-center space-y-2">

@@ -204,7 +204,7 @@ export default function DashboardPage() {
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[#306D52] px-2.5 py-0.5 text-[11px] font-semibold text-[#AEEDCB]">
               <Database className="h-3.5 w-3.5" />
-              Zero-PII Public Audit Views &middot; Live Supabase
+              Public Audit Ledger &middot; Privacy-Protected
             </div>
             <h1 className="text-xl font-bold tracking-tight">
               Dual-Track Impact &amp; Provenance Ledger
@@ -289,7 +289,7 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
                 <Layers className="h-4 w-4 text-[#306D52]" />
-                UG Legon &amp; Accra Packaging Transition Mix (v_legon_packaging_mix)
+                UG Legon &amp; Accra Packaging Transition Mix
               </h2>
               <button
                 type="button"
@@ -306,7 +306,7 @@ export default function DashboardPage() {
               <p className="text-xs text-[#4A635C]">Loading packaging audits...</p>
             ) : mixRows.length === 0 ? (
               <p className="text-xs text-[#4A635C] py-4">
-                No scans logged in <span className="font-mono">waste_events</span> yet. Submissions from <span className="font-mono">/scan</span> appear here automatically with zero personal identifiers.
+                No packaging scans recorded yet. New scans appear here automatically with zero personal details.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -347,11 +347,11 @@ export default function DashboardPage() {
             <section className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-3">
               <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
                 <Wind className="h-4 w-4 text-[#306D52]" />
-                Humidity-Calibrated Ambient PM2.5 (v_legon_air_hourly)
+                Humidity-Calibrated Ambient PM2.5
               </h2>
               {airRows.length === 0 ? (
                 <p className="text-xs text-[#4A635C]">
-                  No ESP32 PMS5003 + BME280/SHT31 telemetry ingested yet. Hourly calibrated readings appear automatically once stationary campus nodes post to <span className="font-mono">/api/ingest/air</span>.
+                  No ambient air readings recorded yet. Hourly humidity-calibrated PM2.5 data will appear here once campus air monitors come online.
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -379,11 +379,11 @@ export default function DashboardPage() {
             <section className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-3">
               <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
                 <Activity className="h-4 w-4 text-[#306D52]" />
-                Recent Weighbridge Audits (v_batch_audit_summary)
+                Recent Weighbridge Audits
               </h2>
               {batchRows.length === 0 ? (
                 <p className="text-xs text-[#4A635C]">
-                  No collector batches recorded yet. Sealed batches verified at <span className="font-mono">/hub</span> appear here.
+                  No verified batches yet. Batches confirmed at a hub weighbridge appear here.
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -424,7 +424,7 @@ export default function DashboardPage() {
               EU CBAM (Definitive Regime) &amp; UK CBAM (Jan 1, 2027) Pre-Audit Boundary
             </div>
             <p className="text-[#3A4D6B] leading-relaxed">
-              This ledger tracks <strong>secondary iron, steel, and aluminium scrap only</strong> (<span className="font-mono">CBAM_SCRAP_METAL</span>) locked via two-stage weighbridge verification. Takeaway plastics and food packaging are strictly blocked at the PostgreSQL trigger layer. Output serves as structured pre-audit chain-of-custody evidence for accredited verifiers and authorized declarants.
+              Tracks <strong>secondary iron, steel, and aluminium scrap only</strong>, verified at a hub weighbridge. Plastics and food packaging are excluded. Records provide structured chain-of-custody evidence for accredited verifiers and authorized declarants.
             </p>
           </div>
 
@@ -447,7 +447,7 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-bold text-[#0B1B36] flex items-center gap-2">
                 <Scale className="h-4 w-4 text-[#003399]" />
-                Verified Chain-of-Custody Ledger (v_cbam_scrap_provenance)
+                Verified Chain-of-Custody Ledger
               </h2>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -477,7 +477,7 @@ export default function DashboardPage() {
               <div className="rounded-xl border border-dashed border-[#C5D5EC] bg-[#F2F6FC] p-6 text-center space-y-1.5">
                 <p className="text-sm font-bold text-[#0B1B36]">No verified CBAM scrap metal manifests yet</p>
                 <p className="text-xs text-[#475A78] max-w-lg mx-auto">
-                  All counters stay at 0 until a <span className="font-mono">CBAM_SCRAP_METAL</span> batch passes Stage-2 weighbridge verification on <span className="font-mono">/hub</span> and has its weighbridge ticket and CN code saved.
+                  Counters start at 0 until a scrap metal batch is weighed and confirmed at a hub with its weighbridge ticket and CN code.
                 </p>
               </div>
             ) : (

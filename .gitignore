@@ -45,3 +45,5 @@ android/
 *.ps1
 
 upgrade_ecocycle_cbam.ps1
+
+clean_ecocycle_copy.ps1

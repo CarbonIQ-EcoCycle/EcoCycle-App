@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Scale,
   ShieldCheck,
@@ -8,6 +9,8 @@ import {
   CheckCircle2,
   RefreshCw,
   Loader2,
+  FileCheck2,
+  Lock,
 } from 'lucide-react';
 import { getBrowserSupabase } from '@/lib/supabaseClient';
 
@@ -19,259 +22,597 @@ interface IncomingBatch {
   est_total_weight_kg: number;
   verified_batch_kg: number | null;
   discrepancy_pct: number | null;
+  hub_verified_at?: string | null;
 }
 
+interface CbamManifestRecord {
+  batch_uuid: string;
+  metal_category: 'aluminium_scrap' | 'ferrous_iron_steel_scrap';
+  scrap_origin_type: 'post_consumer' | 'pre_consumer_industrial';
+  downstream_cn_code: string;
+  receiving_facility_name: string;
+  receiving_facility_country: string;
+  weighbridge_ticket_ref: string;
+  scale_calibration_date: string | null;
+  impurity_deduction_pct: number;
+  net_verified_metal_kg: number | null;
+  record_sha256: string | null;
+}
+
+const CN_CODES = [
+  { code: '7601', label: '7601 - Unwrought Aluminium' },
+  { code: '7604', label: '7604 - Aluminium Bars, Rods & Profiles' },
+  { code: '7606', label: '7606 - Aluminium Plates, Sheets & Strip' },
+  { code: '7206', label: '7206 - Iron & Non-Alloy Steel Ingots' },
+  { code: '7207', label: '7207 - Semi-Finished Iron / Steel Products' },
+  { code: '7214', label: '7214 - Iron / Steel Bars & Rods' },
+  { code: '7308', label: '7308 - Iron / Steel Structures' },
+];
+
 export default function HubPage() {
+  const [batches, setBatches] = useState<IncomingBatch[]>([]);
+  const [manifestsByBatch, setManifestsByBatch] = useState<Record<string, CbamManifestRecord>>({});
+  const [loading, setLoading] = useState(true);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+
+  // Stage-2 Weighbridge state
   const [batchUuid, setBatchUuid] = useState('');
   const [verifiedKg, setVerifiedKg] = useState('');
-  const [batches, setBatches] = useState<IncomingBatch[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [resultMsg, setResultMsg] = useState('');
+  const [resultErr, setResultErr] = useState('');
 
-  const [resultStatus, setResultStatus] = useState<'VERIFIED' | 'DISCREPANCY_REVIEW' | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // CBAM Scrap Provenance Manifest state (CBAM_SCRAP_METAL only)
+  const [metalCategory, setMetalCategory] = useState<'aluminium_scrap' | 'ferrous_iron_steel_scrap'>('aluminium_scrap');
+  const [scrapOrigin, setScrapOrigin] = useState<'post_consumer' | 'pre_consumer_industrial'>('post_consumer');
+  const [cnCode, setCnCode] = useState('7601');
+  const [facilityName, setFacilityName] = useState('');
+  const [facilityCountry, setFacilityCountry] = useState('GH');
+  const [ticketRef, setTicketRef] = useState('');
+  const [calDate, setCalDate] = useState('');
+  const [impurityPct, setImpurityPct] = useState('2.0');
+  const [savingCbam, setSavingCbam] = useState(false);
+  const [cbamMsg, setCbamMsg] = useState('');
+  const [cbamErr, setCbamErr] = useState('');
 
-  const loadIncoming = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async () => {
     const supabase = getBrowserSupabase();
     if (!supabase) {
       setLoading(false);
       return;
     }
+    setLoading(true);
+    const { data: userData } = await supabase.auth.getUser();
+    setUserEmail(userData?.user?.email ?? null);
+    setUserId(userData?.user?.id ?? null);
 
-    const { data, error } = await supabase
-      .from('collector_batches')
-      .select(
-        'batch_uuid, material_stream, zone_code, status, est_total_weight_kg, verified_batch_kg, discrepancy_pct'
-      )
-      .order('created_at', { ascending: false })
-      .limit(15);
+    const [batchRes, manifestRes] = await Promise.all([
+      supabase
+        .from('collector_batches')
+        .select('batch_uuid, material_stream, zone_code, status, est_total_weight_kg, verified_batch_kg, discrepancy_pct, hub_verified_at')
+        .order('created_at', { ascending: false })
+        .limit(40),
+      supabase
+        .from('cbam_scrap_manifests')
+        .select('batch_uuid, metal_category, scrap_origin_type, downstream_cn_code, receiving_facility_name, receiving_facility_country, weighbridge_ticket_ref, scale_calibration_date, impurity_deduction_pct, net_verified_metal_kg, record_sha256'),
+    ]);
 
-    if (!error && data) {
-      setBatches(data as IncomingBatch[]);
+    if (batchRes.data) {
+      setBatches(batchRes.data as IncomingBatch[]);
+    }
+    if (manifestRes.data) {
+      const map: Record<string, CbamManifestRecord> = {};
+      for (const row of manifestRes.data as CbamManifestRecord[]) {
+        map[row.batch_uuid] = row;
+      }
+      setManifestsByBatch(map);
     }
     setLoading(false);
   }, []);
 
   useEffect(() => {
-    void loadIncoming();
-  }, [loadIncoming]);
+    loadData();
+  }, [loadData]);
 
-  async function handleVerify(e: React.FormEvent) {
-    e.preventDefault();
-    setErrorMsg(null);
-    setResultStatus(null);
+  const selectedBatch = batches.find((b) => b.batch_uuid === batchUuid.trim()) || null;
+  const existingManifest = selectedBatch ? manifestsByBatch[selectedBatch.batch_uuid] || null : null;
 
-    const supabase = getBrowserSupabase();
-    if (!supabase) {
-      setErrorMsg('Supabase environment variables are not configured.');
-      return;
-    }
+  function selectBatch(b: IncomingBatch) {
+    setBatchUuid(b.batch_uuid);
+    setVerifiedKg(b.verified_batch_kg !== null ? String(b.verified_batch_kg) : String(b.est_total_weight_kg));
+    setResultMsg('');
+    setResultErr('');
+    setCbamMsg('');
+    setCbamErr('');
 
-    const kgNum = Number(verifiedKg);
-    if (!batchUuid.trim() || !Number.isFinite(kgNum) || kgNum <= 0) {
-      setErrorMsg('Enter a valid Batch UUID and positive scale weight (kg).');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const { data, error } = await supabase.rpc('verify_collector_batch', {
-        p_batch_uuid: batchUuid.trim(),
-        p_verified_batch_kg: kgNum,
-        p_tolerance_pct: 15.0,
-      });
-
-      if (error) {
-        throw new Error(error.message || 'Weighbridge verification failed.');
-      }
-
-      const status = String(data) as 'VERIFIED' | 'DISCREPANCY_REVIEW';
-      setResultStatus(status);
-      setVerifiedKg('');
-      await loadIncoming();
-    } catch (err: unknown) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Make sure you are signed in with a HUB_WEIGHBRIDGE account on /login.'
-      );
-    } finally {
-      setSubmitting(false);
+    const existing = manifestsByBatch[b.batch_uuid];
+    if (existing) {
+      setMetalCategory(existing.metal_category);
+      setScrapOrigin(existing.scrap_origin_type);
+      setCnCode(existing.downstream_cn_code);
+      setFacilityName(existing.receiving_facility_name);
+      setFacilityCountry(existing.receiving_facility_country);
+      setTicketRef(existing.weighbridge_ticket_ref);
+      setCalDate(existing.scale_calibration_date ?? '');
+      setImpurityPct(String(existing.impurity_deduction_pct ?? 0));
+    } else {
+      setFacilityName('');
+      setTicketRef('');
+      setCalDate('');
+      setImpurityPct('2.0');
     }
   }
 
+  async function handleVerifyBatch(e: React.FormEvent) {
+    e.preventDefault();
+    setResultMsg('');
+    setResultErr('');
+
+    const supabase = getBrowserSupabase();
+    if (!supabase) {
+      setResultErr('Supabase client is not configured.');
+      return;
+    }
+
+    const trimmed = batchUuid.trim();
+    const kg = Number(verifiedKg);
+    if (!trimmed || Number.isNaN(kg) || kg <= 0) {
+      setResultErr('Enter a valid Batch UUID and positive weighbridge weight (kg).');
+      return;
+    }
+
+    setVerifying(true);
+    const { data, error } = await supabase.rpc('verify_collector_batch', {
+      p_batch_uuid: trimmed,
+      p_verified_batch_kg: kg,
+    });
+    setVerifying(false);
+
+    if (error) {
+      setResultErr(`Weighbridge RPC error: ${error.message}`);
+      return;
+    }
+
+    const status = String(data ?? 'UPDATED');
+    setResultMsg(
+      status === 'VERIFIED'
+        ? `Batch ${trimmed.slice(0, 8)} locked as VERIFIED (${kg.toFixed(2)} kg).`
+        : `Batch ${trimmed.slice(0, 8)} flagged as ${status} (>15% variance from collector estimate).`
+    );
+    await loadData();
+  }
+
+  async function handleSaveCbamManifest(e: React.FormEvent) {
+    e.preventDefault();
+    setCbamMsg('');
+    setCbamErr('');
+
+    const supabase = getBrowserSupabase();
+    if (!supabase) {
+      setCbamErr('Supabase client is not configured.');
+      return;
+    }
+    if (!selectedBatch) {
+      setCbamErr('Select a verified CBAM_SCRAP_METAL batch first.');
+      return;
+    }
+    if (selectedBatch.material_stream !== 'CBAM_SCRAP_METAL') {
+      setCbamErr('CBAM manifests are strictly blocked for non-metal streams.');
+      return;
+    }
+    if (selectedBatch.status !== 'VERIFIED') {
+      setCbamErr('Lock Stage-2 weighbridge verification (VERIFIED) before issuing a CBAM manifest.');
+      return;
+    }
+    if (!facilityName.trim() || !ticketRef.trim()) {
+      setCbamErr('Receiving facility name and weighbridge ticket reference are required.');
+      return;
+    }
+
+    const impurity = Number(impurityPct);
+    if (Number.isNaN(impurity) || impurity < 0 || impurity > 50) {
+      setCbamErr('Impurity deduction must be between 0% and 50%.');
+      return;
+    }
+
+    setSavingCbam(true);
+    const { data, error } = await supabase
+      .from('cbam_scrap_manifests')
+      .upsert(
+        {
+          batch_uuid: selectedBatch.batch_uuid,
+          metal_category: metalCategory,
+          scrap_origin_type: scrapOrigin,
+          downstream_cn_code: cnCode,
+          receiving_facility_name: facilityName.trim(),
+          receiving_facility_country: (facilityCountry.trim().toUpperCase() || 'GH').slice(0, 2),
+          weighbridge_ticket_ref: ticketRef.trim(),
+          scale_calibration_date: calDate ? calDate : null,
+          impurity_deduction_pct: impurity,
+          created_by: userId,
+        },
+        { onConflict: 'batch_uuid' }
+      )
+      .select('net_verified_metal_kg, record_sha256')
+      .single();
+
+    setSavingCbam(false);
+
+    if (error) {
+      setCbamErr(`Could not save CBAM manifest: ${error.message}`);
+      return;
+    }
+
+    const netKg = data?.net_verified_metal_kg ?? 0;
+    const hash = data?.record_sha256 ? String(data.record_sha256).slice(0, 16) : '';
+    setCbamMsg(
+      `CBAM Pre-Audit Manifest locked! Net Verified Metal: ${Number(netKg).toFixed(2)} kg | SHA-256: ${hash}...`
+    );
+    await loadData();
+  }
+
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-6">
       {/* Header Banner */}
-      <section className="rounded-3xl bg-[#193B33] p-5 text-white shadow-md sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#AEEDCB]">
-              03 • Stage-2 Anti-Fraud Scale Lock
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
-              Hub Weighbridge Verification
-            </h1>
-            <p className="mt-1 text-xs leading-relaxed text-white/80 sm:text-sm">
-              Enter the independent scale reading for a sealed roaming manifest. Batches within ±15% unlock verified child pickups pro-rata; larger gaps flag Discrepancy Review.
-            </p>
+      <section className="rounded-2xl bg-[#193B33] text-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#306D52] px-2.5 py-0.5 text-[11px] font-semibold text-[#AEEDCB]">
+            <Scale className="h-3.5 w-3.5" />
+            Stage-2 Hub Weighbridge Lock (&plusmn;15% Tolerance)
           </div>
+          <h1 className="text-xl font-bold tracking-tight">Hub Verification &amp; CBAM Metal Provenance</h1>
+          <p className="text-xs text-white/80 max-w-2xl">
+            Confirm bulk scale weights to unlock collector batches. Verified <span className="font-mono text-[#AEEDCB]">CBAM_SCRAP_METAL</span> batches can attach pre-audit chain-of-custody records (ticket ref, CN code, impurity %, and SHA-256 hash).
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => void loadIncoming()}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20"
+            onClick={loadData}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-semibold transition"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
+          {!userEmail && (
+            <Link
+              href="/login"
+              className="rounded-xl bg-[#AEEDCB] text-[#193B33] px-3.5 py-2 text-xs font-bold"
+            >
+              Sign In (Hub Role)
+            </Link>
+          )}
         </div>
       </section>
 
-      {/* Weighbridge Lock Form */}
-      <section className="rounded-2xl border border-[#D3DBD6] bg-white p-5 shadow-sm">
-        <form onSubmit={(e) => void handleVerify(e)} className="space-y-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="hub-batch-uuid"
-              className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
-            >
-              Manifest Batch UUID
-            </label>
-            <input
-              id="hub-batch-uuid"
-              type="text"
-              required
-              placeholder="Paste Batch UUID or tap an incoming batch below"
-              value={batchUuid}
-              onChange={(e) => setBatchUuid(e.target.value)}
-              className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3.5 py-2.5 font-mono text-xs font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
-            />
-          </div>
+      {!userEmail && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>
+            You are viewing in read-only mode. Sign in with a <strong>HUB_WEIGHBRIDGE</strong> account on{' '}
+            <Link href="/login" className="underline font-bold">/login</Link> to lock weighbridge weights and save CBAM manifests.
+          </span>
+        </div>
+      )}
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="hub-weight-kg"
-              className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
-            >
-              Verified Hub Scale Weight (kg)
-            </label>
-            <input
-              id="hub-weight-kg"
-              type="number"
-              step="0.01"
-              min="0.1"
-              required
-              placeholder="e.g., 10.5"
-              value={verifiedKg}
-              onChange={(e) => setVerifiedKg(e.target.value)}
-              className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3.5 py-2.5 text-sm font-bold text-[#193B33] focus:border-[#306D52] focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#306D52] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#193B33] disabled:opacity-60"
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Weighbridge Lock + CBAM Metadata Panel */}
+        <div className="lg:col-span-7 space-y-5">
+          <form
+            onSubmit={handleVerifyBatch}
+            className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-4 shadow-xs"
           >
-            {submitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Running ±15% Mass-Balance RPC...
-              </>
-            ) : (
-              <>
-                <Scale className="h-4 w-4" />
-                Lock Weighbridge Verification
-              </>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#306D52]" />
+                1. Lock Weighbridge Mass Balance
+              </h2>
+              {selectedBatch && (
+                <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#EEF6F2] text-[#193B33]">
+                  {selectedBatch.material_stream}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="sm:col-span-2 block text-xs font-semibold text-[#132A24]">
+                Batch UUID (click a row on right or paste)
+                <input
+                  value={batchUuid}
+                  onChange={(e) => setBatchUuid(e.target.value)}
+                  placeholder="xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
+                  className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 font-mono text-xs"
+                />
+              </label>
+
+              <label className="block text-xs font-semibold text-[#132A24]">
+                Weighbridge Gross (kg)
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={verifiedKg}
+                  onChange={(e) => setVerifiedKg(e.target.value)}
+                  placeholder="10.50"
+                  className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 font-mono text-xs"
+                />
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={verifying}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#306D52] hover:bg-[#245540] text-white py-2.5 text-xs font-bold disabled:opacity-60 transition"
+            >
+              {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scale className="h-4 w-4" />}
+              {verifying ? 'Verifying via Supabase RPC...' : 'Lock Weighbridge Verification'}
+            </button>
+
+            {resultMsg && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-900 flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{resultMsg}</span>
+              </div>
             )}
-          </button>
-        </form>
 
-        {errorMsg && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+            {resultErr && (
+              <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-semibold text-red-900">
+                {resultErr}
+              </div>
+            )}
+          </form>
 
-        {resultStatus === 'VERIFIED' && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#306D52]/40 bg-[#AEEDCB]/35 p-3.5 text-xs font-bold text-[#193B33]">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#306D52]" />
-            <div>
-              <p>VERIFIED — Mass Balance Passed (±15%)</p>
-              <p className="mt-0.5 font-medium text-[#306D52]">
-                Child pickup events are now locked and allocated verified kg pro-rata.
+          {/* 2. CBAM Pre-Audit Provenance Form (Strict Metal-Only Guardrail) */}
+          {selectedBatch && selectedBatch.material_stream !== 'CBAM_SCRAP_METAL' && (
+            <div className="rounded-2xl border border-[#D6E3DC] bg-[#EEF6F2] p-4 text-xs text-[#193B33] space-y-1">
+              <div className="font-bold flex items-center gap-1.5">
+                <Lock className="h-4 w-4 text-[#306D52]" />
+                Non-CBAM Domestic Stream ({selectedBatch.material_stream})
+              </div>
+              <p className="text-[#4A635C]">
+                Plastics, food packaging, e-waste, and organic streams are strictly excluded from EU/UK CBAM reporting at both the UI and PostgreSQL trigger level. This batch reports only to the Ghana EPA &amp; local circularity dashboard.
               </p>
             </div>
-          </div>
-        )}
+          )}
 
-        {resultStatus === 'DISCREPANCY_REVIEW' && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-900">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-            <div>
-              <p>DISCREPANCY_REVIEW — Exceeds ±15% Tolerance</p>
-              <p className="mt-0.5 font-medium text-amber-800">
-                Child pickups remain locked pending supervisor audit.
-              </p>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Incoming Batches Picker */}
-      <section className="space-y-3">
-        <h2 className="px-1 text-sm font-bold uppercase tracking-wider text-[#306D52]">
-          Incoming &amp; Recent Hub Batches ({batches.length})
-        </h2>
-
-        {batches.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#D3DBD6] bg-white p-6 text-center text-xs text-[#5C6B65]">
-            Sign in with a HUB_WEIGHBRIDGE role on /login to view incoming collector manifests.
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {batches.map((b) => (
-              <button
-                key={b.batch_uuid}
-                type="button"
-                onClick={() => setBatchUuid(b.batch_uuid)}
-                className="flex w-full flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D3DBD6] bg-white p-4 text-left shadow-xs transition hover:border-[#306D52]"
-              >
+          {selectedBatch && selectedBatch.material_stream === 'CBAM_SCRAP_METAL' && (
+            <form
+              onSubmit={handleSaveCbamManifest}
+              className="rounded-2xl border-2 border-[#1B365D]/25 bg-white p-5 space-y-4 shadow-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-mono text-xs font-bold text-[#193B33]">
-                    {b.batch_uuid}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#5C6B65]">
-                    {b.material_stream === 'CBAM_SCRAP_METAL' ? 'CBAM Metal' : 'Plastics'} •{' '}
-                    {b.zone_code} • Est. <strong>{b.est_total_weight_kg} kg</strong>
-                    {b.verified_batch_kg !== null && (
-                      <>
-                        {' '}• Verified <strong>{b.verified_batch_kg} kg</strong> (
-                        {b.discrepancy_pct ?? 0}% diff)
-                      </>
-                    )}
+                  <h2 className="text-sm font-bold text-[#1B365D] flex items-center gap-2">
+                    <FileCheck2 className="h-4 w-4 text-[#1B365D]" />
+                    2. EU / UK CBAM Secondary Metal Pre-Audit Manifest
+                  </h2>
+                  <p className="text-[11px] text-[#4A635C] mt-0.5">
+                    Structured chain-of-custody evidence for accredited verifiers (iron/steel &amp; aluminium scrap only).
                   </p>
                 </div>
-
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
-                    b.status === 'VERIFIED'
-                      ? 'bg-[#AEEDCB] text-[#193B33]'
-                      : b.status === 'DISCREPANCY_REVIEW'
-                        ? 'bg-rose-100 text-rose-800'
-                        : 'bg-amber-100 text-amber-900'
-                  }`}
-                >
-                  {b.status === 'VERIFIED' && <CheckCircle2 className="h-3 w-3" />}
-                  {b.status.replaceAll('_', ' ')}
+                <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-[#EBF1FA] text-[#1B365D] font-bold">
+                  {selectedBatch.status === 'VERIFIED' ? 'READY FOR MANIFEST' : `LOCK WEIGHT FIRST (${selectedBatch.status})`}
                 </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold">
+                  Scrap Metal Category
+                  <select
+                    value={metalCategory}
+                    onChange={(e) => {
+                      const val = e.target.value as 'aluminium_scrap' | 'ferrous_iron_steel_scrap';
+                      setMetalCategory(val);
+                      setCnCode(val === 'aluminium_scrap' ? '7601' : '7207');
+                    }}
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs"
+                  >
+                    <option value="aluminium_scrap">Aluminium Scrap (Secondary Smelt)</option>
+                    <option value="ferrous_iron_steel_scrap">Ferrous Iron / Steel Scrap</option>
+                  </select>
+                </label>
+
+                <label className="block text-xs font-semibold">
+                  Scrap Origin Type
+                  <select
+                    value={scrapOrigin}
+                    onChange={(e) => setScrapOrigin(e.target.value as 'post_consumer' | 'pre_consumer_industrial')}
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs"
+                  >
+                    <option value="post_consumer">Post-Consumer Scrap</option>
+                    <option value="pre_consumer_industrial">Pre-Consumer / Industrial Scrap</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold">
+                  Downstream CBAM CN Code
+                  <select
+                    value={cnCode}
+                    onChange={(e) => setCnCode(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono"
+                  >
+                    {CN_CODES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block text-xs font-semibold">
+                  Weighbridge Ticket Reference
+                  <input
+                    value={ticketRef}
+                    onChange={(e) => setTicketRef(e.target.value)}
+                    placeholder="e.g. WB-ACC-2026-0041"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="sm:col-span-2 block text-xs font-semibold">
+                  Receiving Smelter / Hub Facility Name
+                  <input
+                    value={facilityName}
+                    onChange={(e) => setFacilityName(e.target.value)}
+                    placeholder="e.g. Tema Secondary Aluminium Yard"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs"
+                  />
+                </label>
+
+                <label className="block text-xs font-semibold">
+                  Country (ISO-2)
+                  <input
+                    maxLength={2}
+                    value={facilityCountry}
+                    onChange={(e) => setFacilityCountry(e.target.value.toUpperCase())}
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono uppercase"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold">
+                  Impurity / Moisture Deduction (%)
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="50"
+                    value={impurityPct}
+                    onChange={(e) => setImpurityPct(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono"
+                  />
+                </label>
+
+                <label className="block text-xs font-semibold">
+                  Scale Calibration Date (Optional)
+                  <input
+                    type="date"
+                    value={calDate}
+                    onChange={(e) => setCalDate(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono"
+                  />
+                </label>
+              </div>
+
+              {existingManifest?.record_sha256 && (
+                <div className="rounded-xl bg-[#EBF1FA] border border-[#C5D5EC] p-3 text-[11px] font-mono text-[#1B365D] space-y-1 break-all">
+                  <div>
+                    <strong>Net Verified Metal:</strong> {Number(existingManifest.net_verified_metal_kg ?? 0).toFixed(2)} kg
+                  </div>
+                  <div>
+                    <strong>SHA-256 Digest:</strong> {existingManifest.record_sha256}
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingCbam || selectedBatch.status !== 'VERIFIED'}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1B365D] hover:bg-[#132846] text-white py-2.5 text-xs font-bold disabled:opacity-50 transition"
+              >
+                {savingCbam ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck2 className="h-4 w-4" />}
+                {savingCbam ? 'Computing SHA-256 & Saving...' : 'Save CBAM Pre-Audit Manifest'}
               </button>
-            ))}
+
+              {cbamMsg && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-900">
+                  {cbamMsg}
+                </div>
+              )}
+
+              {cbamErr && (
+                <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-semibold text-red-900">
+                  {cbamErr}
+                </div>
+              )}
+            </form>
+          )}
+        </div>
+
+        {/* Right: Incoming & Verified Batches Queue */}
+        <div className="lg:col-span-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-[#4A635C]">
+              Collector Batches ({batches.length})
+            </h2>
+            <Link href="/dashboard" className="text-xs font-bold text-[#306D52] hover:underline">
+              View Impact &amp; CBAM Ledger &rarr;
+            </Link>
           </div>
-        )}
-      </section>
+
+          {loading ? (
+            <div className="rounded-2xl border border-[#D6E3DC] bg-white p-5 text-xs text-[#4A635C]">
+              Loading collector batches from Supabase...
+            </div>
+          ) : batches.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#D6E3DC] bg-white p-6 text-center space-y-2">
+              <p className="text-sm font-bold text-[#193B33]">No batches queued yet</p>
+              <p className="text-xs text-[#4A635C]">
+                Sealed manifests from <Link href="/collector" className="underline font-semibold">/collector</Link> appear here for weighbridge verification.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {batches.map((b) => {
+                const isSelected = b.batch_uuid === batchUuid.trim();
+                const hasCbam = Boolean(manifestsByBatch[b.batch_uuid]);
+                const isMetal = b.material_stream === 'CBAM_SCRAP_METAL';
+                return (
+                  <button
+                    key={b.batch_uuid}
+                    type="button"
+                    onClick={() => selectBatch(b)}
+                    className={`w-full text-left rounded-2xl border p-3.5 transition space-y-1.5 ${
+                      isSelected
+                        ? 'border-[#306D52] bg-[#EEF6F2] ring-1 ring-[#306D52]'
+                        : 'border-[#D6E3DC] bg-white hover:border-[#306D52]/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-[#193B33]">
+                        #{b.batch_uuid.slice(0, 8)}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {isMetal && (
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EBF1FA] text-[#1B365D]">
+                            {hasCbam ? 'CBAM SEALED' : 'CBAM METAL'}
+                          </span>
+                        )}
+                        <span
+                          className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
+                            b.status === 'VERIFIED'
+                              ? 'bg-emerald-100 text-emerald-900'
+                              : b.status === 'DISCREPANCY_REVIEW'
+                              ? 'bg-red-100 text-red-900'
+                              : 'bg-amber-100 text-amber-900'
+                          }`}
+                        >
+                          {b.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-[#4A635C] flex items-center justify-between">
+                      <span>{b.zone_code} &middot; {b.material_stream.replace(/_/g, ' ')}</span>
+                      <span className="font-mono font-semibold text-[#132A24]">
+                        Est {Number(b.est_total_weight_kg).toFixed(1)} kg
+                        {b.verified_batch_kg !== null ? ` / Ver ${Number(b.verified_batch_kg).toFixed(1)} kg` : ''}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

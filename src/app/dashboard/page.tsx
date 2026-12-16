@@ -10,6 +10,8 @@ import {
   Database,
   Layers,
   Activity,
+  FileJson,
+  Scale,
 } from 'lucide-react';
 import { getBrowserSupabase } from '@/lib/supabaseClient';
 
@@ -25,7 +27,7 @@ interface MixRow {
   total_verified_kg: number;
 }
 
-interface BatchSummaryRow {
+interface BatchAuditRow {
   batch_short_id: string;
   material_stream: string;
   zone_code: string;
@@ -33,6 +35,7 @@ interface BatchSummaryRow {
   est_total_weight_kg: number;
   verified_batch_kg: number | null;
   discrepancy_pct: number | null;
+  hub_verified_at: string | null;
   created_at: string;
 }
 
@@ -47,123 +50,79 @@ interface AirRow {
   sample_count: number;
 }
 
-const DEMO_AIR_REPLAY: AirRow[] = [
-  {
-    hour_utc: '06:00',
-    zone_code: 'UG_LEGON',
-    device_id: 'ESP32-LEGON-01',
-    avg_pm25_raw: 46.2,
-    avg_pm25_cal: 24.8,
-    avg_rh_pct: 86.4,
-    avg_temp_c: 26.1,
-    sample_count: 60,
-  },
-  {
-    hour_utc: '12:00',
-    zone_code: 'UG_LEGON',
-    device_id: 'ESP32-LEGON-01',
-    avg_pm25_raw: 28.4,
-    avg_pm25_cal: 21.5,
-    avg_rh_pct: 64.2,
-    avg_temp_c: 31.4,
-    sample_count: 60,
-  },
-  {
-    hour_utc: '19:00',
-    zone_code: 'UG_LEGON',
-    device_id: 'ESP32-LEGON-01',
-    avg_pm25_raw: 61.9,
-    avg_pm25_cal: 35.1,
-    avg_rh_pct: 83.7,
-    avg_temp_c: 27.3,
-    sample_count: 60,
-  },
-];
+interface CbamProvenanceRow {
+  batch_uuid: string;
+  origin_zone_gh: string;
+  metal_category: string;
+  scrap_origin_type: string;
+  downstream_cn_code: string;
+  receiving_facility_name: string;
+  receiving_facility_country: string;
+  weighbridge_ticket_ref: string;
+  scale_calibration_date: string | null;
+  collector_est_kg: number;
+  gross_weighbridge_kg: number;
+  impurity_deduction_pct: number;
+  net_verified_metal_kg: number;
+  discrepancy_pct: number | null;
+  hub_verified_at: string;
+  record_sha256: string;
+  compliance_boundary: string;
+}
 
 export default function DashboardPage() {
+  const [activeTab, setActiveTab] = useState<'epa' | 'cbam'>('epa');
   const [mixRows, setMixRows] = useState<MixRow[]>([]);
-  const [batches, setBatches] = useState<BatchSummaryRow[]>([]);
+  const [batchRows, setBatchRows] = useState<BatchAuditRow[]>([]);
   const [airRows, setAirRows] = useState<AirRow[]>([]);
-  const [datasetTotal, setDatasetTotal] = useState<number>(0);
-
-  const [replayMode, setReplayMode] = useState(false);
+  const [cbamRows, setCbamRows] = useState<CbamProvenanceRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errMsg, setErrMsg] = useState('');
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
+  const loadAll = useCallback(async () => {
     const supabase = getBrowserSupabase();
-
-    try {
-      const dsRes = await fetch('/api/dataset', { cache: 'no-store' });
-      if (dsRes.ok) {
-        const dsJson = await dsRes.json();
-        setDatasetTotal(Number(dsJson?.total ?? 0));
-      }
-    } catch {
-      // ignore dataset count failure
+    if (!supabase) {
+      setLoading(false);
+      return;
     }
+    setLoading(true);
+    setErrMsg('');
 
-    if (supabase) {
-      const [mixRes, batchRes, airRes] = await Promise.all([
-        supabase.from('v_legon_packaging_mix').select('*'),
-        supabase.from('v_batch_audit_summary').select('*').limit(12),
-        supabase.from('v_legon_air_hourly').select('*').limit(12),
-      ]);
+    const [mixRes, batchRes, airRes, cbamRes] = await Promise.all([
+      supabase.from('v_legon_packaging_mix').select('*'),
+      supabase.from('v_batch_audit_summary').select('*').limit(25),
+      supabase.from('v_legon_air_hourly').select('*').limit(24),
+      supabase.from('v_cbam_scrap_provenance').select('*').order('hub_verified_at', { ascending: false }),
+    ]);
 
-      if (!mixRes.error && mixRes.data) setMixRows(mixRes.data as MixRow[]);
-      if (!batchRes.error && batchRes.data) setBatches(batchRes.data as BatchSummaryRow[]);
-      if (!airRes.error && airRes.data) setAirRows(airRes.data as AirRow[]);
+    if (mixRes.data) setMixRows(mixRes.data as MixRow[]);
+    if (batchRes.data) setBatchRows(batchRes.data as BatchAuditRow[]);
+    if (airRes.data) setAirRows(airRes.data as AirRow[]);
+    if (cbamRes.data) setCbamRows(cbamRes.data as CbamProvenanceRow[]);
+
+    const firstErr = mixRes.error || batchRes.error || airRes.error || cbamRes.error;
+    if (firstErr) {
+      setErrMsg(`Partial query notice: ${firstErr.message}`);
     }
-
     setLoading(false);
   }, []);
 
   useEffect(() => {
-    void loadDashboard();
-  }, [loadDashboard]);
+    loadAll();
+  }, [loadAll]);
 
   const totalScans = mixRows.reduce((acc, r) => acc + Number(r.total_scans || 0), 0);
-  const totalVerifiedKg = mixRows.reduce(
-    (acc, r) => acc + Number(r.total_verified_kg || 0),
-    0
-  );
-  const verifiedBatchCount = batches.filter((b) => b.status === 'VERIFIED').length;
+  const totalThermalFail = mixRows.reduce((acc, r) => acc + Number(r.thermal_fail_cnt || 0), 0);
+  const totalVerifiedLocalKg = mixRows.reduce((acc, r) => acc + Number(r.total_verified_kg || 0), 0);
 
-  // Aggregate by material_class across zones for clean progress bars
-  const classTotals = Object.entries(
-    mixRows.reduce<Record<string, { scans: number; stream: string; thermalFails: number }>>(
-      (acc, r) => {
-        const cur = acc[r.material_class] ?? {
-          scans: 0,
-          stream: r.material_stream,
-          thermalFails: 0,
-        };
-        cur.scans += Number(r.total_scans || 0);
-        cur.thermalFails += Number(r.thermal_fail_cnt || 0);
-        acc[r.material_class] = cur;
-        return acc;
-      },
-      {}
-    )
-  ).sort((a, b) => b[1].scans - a[1].scans);
+  const totalCbamNetKg = cbamRows.reduce((acc, r) => acc + Number(r.net_verified_metal_kg || 0), 0);
+  const totalCbamGrossKg = cbamRows.reduce((acc, r) => acc + Number(r.gross_weighbridge_kg || 0), 0);
 
-  const displayedAir = replayMode || airRows.length === 0 ? DEMO_AIR_REPLAY : airRows;
-
-  function handleExportCsv() {
-    const headers = [
-      'zone_code',
-      'material_stream',
-      'material_class',
-      'total_scans',
-      'surcharge_low_cnt',
-      'surcharge_high_cnt',
-      'thermal_fail_cnt',
-      'total_est_kg',
-      'total_verified_kg',
-    ];
-    const lines = [
-      headers.join(','),
-      ...mixRows.map((r) =>
+  function exportEpaCsv() {
+    const header =
+      'zone_code,material_stream,material_class,total_scans,surcharge_low_cnt,surcharge_high_cnt,thermal_fail_cnt,total_est_kg,total_verified_kg\n';
+    const body = mixRows
+      .map((r) =>
         [
           r.zone_code,
           r.material_stream,
@@ -175,281 +134,402 @@ export default function DashboardPage() {
           r.total_est_kg,
           r.total_verified_kg,
         ].join(',')
-      ),
-    ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      )
+      .join('\n');
+    const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `ecocycle_pii_free_mix_${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ecocycle_ghana_epa_packaging_mix.csv';
+    a.click();
+  }
+
+  function exportCbamCsv() {
+    const header =
+      'batch_uuid,origin_zone_gh,metal_category,scrap_origin_type,downstream_cn_code,receiving_facility_name,receiving_facility_country,weighbridge_ticket_ref,scale_calibration_date,collector_est_kg,gross_weighbridge_kg,impurity_deduction_pct,net_verified_metal_kg,discrepancy_pct,hub_verified_at,record_sha256,compliance_boundary\n';
+    const body = cbamRows
+      .map((r) =>
+        [
+          r.batch_uuid,
+          r.origin_zone_gh,
+          r.metal_category,
+          r.scrap_origin_type,
+          r.downstream_cn_code,
+          `"${r.receiving_facility_name.replace(/"/g, '""')}"`,
+          r.receiving_facility_country,
+          `"${r.weighbridge_ticket_ref.replace(/"/g, '""')}"`,
+          r.scale_calibration_date ?? '',
+          r.collector_est_kg,
+          r.gross_weighbridge_kg,
+          r.impurity_deduction_pct,
+          r.net_verified_metal_kg,
+          r.discrepancy_pct ?? '',
+          r.hub_verified_at,
+          r.record_sha256,
+          r.compliance_boundary,
+        ].join(',')
+      )
+      .join('\n');
+    const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ecocycle_cbam_secondary_metals_pre_audit.csv';
+    a.click();
+  }
+
+  function exportCbamJson() {
+    const payload = {
+      schema: 'ecocycle.cbam.secondary_metals.pre_audit.v1',
+      generated_at_utc: new Date().toISOString(),
+      regulatory_boundary:
+        'Structured pre-audit chain-of-custody evidence for secondary iron/steel and aluminium scrap only. Plastics and food packaging are excluded. Official verification remains the responsibility of EU/UK accredited verifiers and authorized CBAM declarants.',
+      verified_batch_count: cbamRows.length,
+      total_net_verified_metal_kg: Number(totalCbamNetKg.toFixed(2)),
+      batches: cbamRows,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ecocycle_cbam_dpp_provenance.json';
+    a.click();
   }
 
   return (
-    <div className="space-y-5">
-      {/* Header Banner */}
-      <section className="rounded-3xl bg-[#193B33] p-5 text-white shadow-md sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#AEEDCB]">
-              04 • Zero-PII Policy &amp; Physics View
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
-              Impact &amp; Transition Dashboard
+    <div className="space-y-6">
+      {/* Top Dual-Track Header */}
+      <section className="rounded-2xl bg-[#193B33] text-white p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#306D52] px-2.5 py-0.5 text-[11px] font-semibold text-[#AEEDCB]">
+              <Database className="h-3.5 w-3.5" />
+              Zero-PII Public Audit Views &middot; Live Supabase
+            </div>
+            <h1 className="text-xl font-bold tracking-tight">
+              Dual-Track Impact &amp; Provenance Ledger
             </h1>
-            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-white/80 sm:text-sm">
-              Aggregated district post-Styrofoam mix, two-stage weighbridge tonnage, Phase 2 AI dataset progress, and RH-calibrated PM2.5 telemetry.
+            <p className="text-xs text-white/80 max-w-2xl">
+              Strict regulatory separation: domestic packaging &amp; ambient PM2.5 telemetry stay isolated for Ghana EPA, while EU/UK CBAM tracks verified secondary iron, steel, and aluminium scrap only.
             </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#AEEDCB] px-3.5 py-2 text-xs font-bold text-[#193B33] transition hover:bg-white"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => void loadDashboard()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Executive KPI Tiles */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5C6B65]">
-            <Layers className="h-3.5 w-3.5 text-[#306D52]" />
-            Total Scans
-          </div>
-          <p className="mt-1.5 text-2xl font-extrabold text-[#193B33]">{totalScans}</p>
-          <p className="mt-0.5 text-[11px] text-[#5C6B65]">Across 11 classes</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5C6B65]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#306D52]" />
-            Verified Mass
-          </div>
-          <p className="mt-1.5 text-2xl font-extrabold text-[#193B33]">
-            {totalVerifiedKg.toFixed(1)}
-            <span className="ml-1 text-xs font-semibold text-[#5C6B65]">kg</span>
-          </p>
-          <p className="mt-0.5 text-[11px] text-[#5C6B65]">Stage-2 hub locked</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5C6B65]">
-            <BarChart3 className="h-3.5 w-3.5 text-[#306D52]" />
-            Locked Batches
-          </div>
-          <p className="mt-1.5 text-2xl font-extrabold text-[#193B33]">
-            {verifiedBatchCount}
-            <span className="ml-1 text-xs font-semibold text-[#5C6B65]">
-              / {batches.length}
-            </span>
-          </p>
-          <p className="mt-0.5 text-[11px] text-[#5C6B65]">Within ±15% check</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5C6B65]">
-            <Database className="h-3.5 w-3.5 text-[#306D52]" />
-            AI Dataset
-          </div>
-          <p className="mt-1.5 text-2xl font-extrabold text-[#306D52]">{datasetTotal}</p>
-          <p className="mt-0.5 text-[11px] text-[#5C6B65]">Labeled 512px photos</p>
-        </div>
-      </section>
-
-      {/* Post-Styrofoam Packaging Mix */}
-      <section className="rounded-2xl border border-[#D3DBD6] bg-white p-5 shadow-sm">
-        <h2 className="text-base font-extrabold text-[#193B33]">
-          Packaging &amp; Material Substitution Mix
-        </h2>
-        <p className="mt-0.5 text-xs text-[#5C6B65]">
-          Aggregated from PII-free zone logs (v_legon_packaging_mix).
-        </p>
-
-        {classTotals.length === 0 ? (
-          <p className="mt-4 rounded-xl bg-[#F4F7F5] p-4 text-center text-xs text-[#5C6B65]">
-            No cloud scan aggregates yet—log an item on /scan to populate live mix bars.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {classTotals.map(([cls, info]) => {
-              const pct = totalScans > 0 ? Math.round((info.scans / totalScans) * 100) : 0;
-              return (
-                <div key={cls} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#193B33]">
-                      {cls.replaceAll('_', ' ')}
-                    </span>
-                    <span className="font-semibold text-[#5C6B65]">
-                      {info.scans} scans ({pct}%)
-                      {info.thermalFails > 0 && (
-                        <span className="ml-2 text-amber-700">
-                          • {info.thermalFails} leak/soften
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E6ECE8]">
-                    <div
-                      className={`h-full rounded-full ${
-                        info.stream === 'CBAM_SCRAP_METAL'
-                          ? 'bg-[#193B33]'
-                          : 'bg-[#306D52]'
-                      }`}
-                      style={{ width: `${Math.max(pct, 4)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Humidity-Calibrated PM2.5 Air Panel */}
-      <section className="rounded-2xl border border-[#D3DBD6] bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#193B33] text-[#AEEDCB]">
-              <Wind className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-[#193B33]">
-                Humidity-Calibrated PM2.5 Baseline
-              </h2>
-              <p className="text-xs text-[#5C6B65]">
-                Corrects coastal Accra hygroscopic bias (75–90% RH) against co-located reference data.
-              </p>
-            </div>
           </div>
 
           <button
             type="button"
-            onClick={() => setReplayMode((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-              replayMode || airRows.length === 0
-                ? 'bg-[#193B33] text-[#AEEDCB]'
-                : 'bg-[#F4F7F5] text-[#193B33] ring-1 ring-[#D3DBD6]'
-            }`}
+            onClick={loadAll}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-semibold transition"
           >
-            <Activity className="h-3.5 w-3.5" />
-            {airRows.length === 0
-              ? 'Co-Location Replay (Demo)'
-              : replayMode
-                ? 'Showing Replay'
-                : 'Preview Co-Location Replay'}
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh Live Data
           </button>
         </div>
 
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-[#E6ECE8] text-[11px] uppercase tracking-wider text-[#5C6B65]">
-                <th className="py-2 pr-3">Window</th>
-                <th className="py-2 pr-3">Node</th>
-                <th className="py-2 pr-3">Raw PM2.5</th>
-                <th className="py-2 pr-3">RH-Calibrated</th>
-                <th className="py-2">Humidity</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E6ECE8]">
-              {displayedAir.map((row, idx) => (
-                <tr key={`${row.device_id}-${idx}`}>
-                  <td className="py-2.5 pr-3 font-semibold text-[#193B33]">
-                    {row.hour_utc}
-                  </td>
-                  <td className="py-2.5 pr-3 font-mono text-[#5C6B65]">
-                    {row.device_id}
-                  </td>
-                  <td className="py-2.5 pr-3 font-semibold text-amber-700">
-                    {row.avg_pm25_raw} µg/m³
-                  </td>
-                  <td className="py-2.5 pr-3 font-extrabold text-[#306D52]">
-                    {row.avg_pm25_cal} µg/m³
-                  </td>
-                  <td className="py-2.5 text-[#5C6B65]">
-                    {row.avg_rh_pct}% RH
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/* Strict Track Switcher */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab('epa')}
+            className={`flex items-center justify-between rounded-xl px-4 py-3 text-left text-xs font-bold transition border ${
+              activeTab === 'epa'
+                ? 'bg-[#AEEDCB] text-[#193B33] border-[#AEEDCB]'
+                : 'bg-white/5 text-white border-white/15 hover:bg-white/10'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 shrink-0" />
+              Track 1: Ghana EPA &middot; Packaging &amp; PM2.5 (Non-CBAM)
+            </span>
+            <span className="font-mono text-[11px] opacity-80">{totalScans} scans</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('cbam')}
+            className={`flex items-center justify-between rounded-xl px-4 py-3 text-left text-xs font-bold transition border ${
+              activeTab === 'cbam'
+                ? 'bg-[#FFCC00] text-[#0B1B36] border-[#FFCC00]'
+                : 'bg-white/5 text-white border-white/15 hover:bg-white/10'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              Track 2: EU / UK CBAM &middot; Secondary Metals Provenance
+            </span>
+            <span className="font-mono text-[11px] opacity-80">{cbamRows.length} batches</span>
+          </button>
         </div>
       </section>
 
-      {/* Recent Hub Weighbridge Audits */}
-      <section className="rounded-2xl border border-[#D3DBD6] bg-white p-5 shadow-sm">
-        <h2 className="text-base font-extrabold text-[#193B33]">
-          Two-Stage Batch Audit Log
-        </h2>
-        <p className="mt-0.5 text-xs text-[#5C6B65]">
-          Zero personal identities—tracks manifest stream, mass balance, and lock status.
-        </p>
+      {errMsg && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+          {errMsg}
+        </div>
+      )}
 
-        {batches.length === 0 ? (
-          <p className="mt-3 rounded-xl bg-[#F4F7F5] p-4 text-center text-xs text-[#5C6B65]">
-            No sealed collector batches recorded yet.
-          </p>
-        ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#E6ECE8] text-[11px] uppercase tracking-wider text-[#5C6B65]">
-                  <th className="py-2 pr-3">Batch</th>
-                  <th className="py-2 pr-3">Stream</th>
-                  <th className="py-2 pr-3">Est. kg</th>
-                  <th className="py-2 pr-3">Hub kg</th>
-                  <th className="py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E6ECE8]">
-                {batches.map((b) => (
-                  <tr key={b.batch_short_id}>
-                    <td className="py-2.5 pr-3 font-mono font-bold text-[#193B33]">
-                      {b.batch_short_id}
-                    </td>
-                    <td className="py-2.5 pr-3 text-[#5C6B65]">
-                      {b.material_stream === 'CBAM_SCRAP_METAL' ? 'CBAM Metal' : 'Plastics'}
-                    </td>
-                    <td className="py-2.5 pr-3 font-semibold text-[#193B33]">
-                      {b.est_total_weight_kg}
-                    </td>
-                    <td className="py-2.5 pr-3 font-semibold text-[#193B33]">
-                      {b.verified_batch_kg ?? '—'}
-                    </td>
-                    <td className="py-2.5">
-                      <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                          b.status === 'VERIFIED'
-                            ? 'bg-[#AEEDCB] text-[#193B33]'
-                            : b.status === 'DISCREPANCY_REVIEW'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-amber-100 text-amber-900'
-                        }`}
-                      >
-                        {b.status.replaceAll('_', ' ')}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* TRACK 1: GHANA EPA PACKAGING & AMBIENT PM2.5 */}
+      {activeTab === 'epa' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+            <div className="rounded-2xl border border-[#D6E3DC] bg-white p-4">
+              <div className="font-mono text-2xl font-bold text-[#193B33]">{totalScans}</div>
+              <div className="text-xs text-[#4A635C]">Downstream Packaging Scans</div>
+            </div>
+            <div className="rounded-2xl border border-[#D6E3DC] bg-white p-4">
+              <div className="font-mono text-2xl font-bold text-[#306D52]">{totalVerifiedLocalKg.toFixed(1)} kg</div>
+              <div className="text-xs text-[#4A635C]">Hub-Verified Recovery Mass</div>
+            </div>
+            <div className="rounded-2xl border border-[#D6E3DC] bg-white p-4">
+              <div className="font-mono text-2xl font-bold text-[#C65B3A]">{totalThermalFail}</div>
+              <div className="text-xs text-[#4A635C]">Hot-Food Leak / Soften Flags</div>
+            </div>
           </div>
-        )}
-      </section>
+
+          {/* Packaging Mix Table */}
+          <section className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
+                <Layers className="h-4 w-4 text-[#306D52]" />
+                UG Legon &amp; Accra Packaging Transition Mix (v_legon_packaging_mix)
+              </h2>
+              <button
+                type="button"
+                onClick={exportEpaCsv}
+                disabled={mixRows.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E3DC] px-3 py-1.5 text-xs font-bold text-[#193B33] hover:bg-[#F4F7F5] disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export EPA CSV
+              </button>
+            </div>
+
+            {loading ? (
+              <p className="text-xs text-[#4A635C]">Loading packaging audits...</p>
+            ) : mixRows.length === 0 ? (
+              <p className="text-xs text-[#4A635C] py-4">
+                No scans logged in <span className="font-mono">waste_events</span> yet. Submissions from <span className="font-mono">/scan</span> appear here automatically with zero personal identifiers.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#D6E3DC] text-[#4A635C]">
+                      <th className="py-2 pr-3">Zone</th>
+                      <th className="py-2 pr-3">Class</th>
+                      <th className="py-2 pr-3">Stream</th>
+                      <th className="py-2 pr-3 text-right">Scans</th>
+                      <th className="py-2 pr-3 text-right">Surcharge 3+ GHS</th>
+                      <th className="py-2 pr-3 text-right">Leaked</th>
+                      <th className="py-2 text-right">Verified kg</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mixRows.map((r, i) => (
+                      <tr key={`${r.zone_code}-${r.material_class}-${i}`} className="border-b border-[#EEF6F2]">
+                        <td className="py-2 pr-3 font-medium">{r.zone_code}</td>
+                        <td className="py-2 pr-3 font-mono">{r.material_class}</td>
+                        <td className="py-2 pr-3 text-[11px] text-[#4A635C]">{r.material_stream}</td>
+                        <td className="py-2 pr-3 text-right font-mono font-bold">{r.total_scans}</td>
+                        <td className="py-2 pr-3 text-right font-mono">{r.surcharge_high_cnt}</td>
+                        <td className="py-2 pr-3 text-right font-mono text-[#C65B3A]">{r.thermal_fail_cnt}</td>
+                        <td className="py-2 text-right font-mono font-bold text-[#306D52]">
+                          {Number(r.total_verified_kg).toFixed(1)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* Ambient PM2.5 + Batch Summary */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <section className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-3">
+              <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
+                <Wind className="h-4 w-4 text-[#306D52]" />
+                Humidity-Calibrated Ambient PM2.5 (v_legon_air_hourly)
+              </h2>
+              {airRows.length === 0 ? (
+                <p className="text-xs text-[#4A635C]">
+                  No ESP32 PMS5003 + BME280/SHT31 telemetry ingested yet. Hourly calibrated readings appear automatically once stationary campus nodes post to <span className="font-mono">/api/ingest/air</span>.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {airRows.slice(0, 8).map((a, idx) => (
+                    <div
+                      key={`${a.device_id}-${a.hour_utc}-${idx}`}
+                      className="rounded-xl bg-[#F4F7F5] border border-[#D6E3DC] p-3 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <div className="font-bold text-[#193B33]">{a.zone_code} ({a.device_id})</div>
+                        <div className="text-[11px] text-[#4A635C] font-mono">
+                          RH {a.avg_rh_pct}% &middot; {a.avg_temp_c}C &middot; n={a.sample_count}
+                        </div>
+                      </div>
+                      <div className="text-right font-mono">
+                        <div className="font-bold text-[#306D52]">{a.avg_pm25_cal} ug/m3 cal</div>
+                        <div className="text-[10px] text-[#4A635C]">{a.avg_pm25_raw} raw</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-3">
+              <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
+                <Activity className="h-4 w-4 text-[#306D52]" />
+                Recent Weighbridge Audits (v_batch_audit_summary)
+              </h2>
+              {batchRows.length === 0 ? (
+                <p className="text-xs text-[#4A635C]">
+                  No collector batches recorded yet. Sealed batches verified at <span className="font-mono">/hub</span> appear here.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {batchRows.slice(0, 8).map((b, idx) => (
+                    <div
+                      key={`${b.batch_short_id}-${idx}`}
+                      className="rounded-xl bg-[#F4F7F5] border border-[#D6E3DC] p-3 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <div className="font-mono font-bold text-[#193B33]">
+                          #{b.batch_short_id} &middot; {b.zone_code}
+                        </div>
+                        <div className="text-[11px] text-[#4A635C]">{b.material_stream}</div>
+                      </div>
+                      <div className="text-right font-mono">
+                        <div className="font-bold">{b.status}</div>
+                        <div className="text-[11px] text-[#4A635C]">
+                          {b.verified_batch_kg !== null
+                            ? `${Number(b.verified_batch_kg).toFixed(1)} kg (${b.discrepancy_pct ?? 0}% var)`
+                            : `Est ${Number(b.est_total_weight_kg).toFixed(1)} kg`}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      )}
+
+      {/* TRACK 2: EU / UK CBAM SECONDARY METALS PROVENANCE */}
+      {activeTab === 'cbam' && (
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-[#C5D5EC] bg-[#F2F6FC] p-4 text-xs text-[#0B1B36] space-y-1">
+            <div className="font-bold flex items-center gap-1.5 text-[#003399]">
+              <ShieldCheck className="h-4 w-4" />
+              EU CBAM (Definitive Regime) &amp; UK CBAM (Jan 1, 2027) Pre-Audit Boundary
+            </div>
+            <p className="text-[#3A4D6B] leading-relaxed">
+              This ledger tracks <strong>secondary iron, steel, and aluminium scrap only</strong> (<span className="font-mono">CBAM_SCRAP_METAL</span>) locked via two-stage weighbridge verification. Takeaway plastics and food packaging are strictly blocked at the PostgreSQL trigger layer. Output serves as structured pre-audit chain-of-custody evidence for accredited verifiers and authorized declarants.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+            <div className="rounded-2xl border border-[#C5D5EC] bg-white p-4">
+              <div className="font-mono text-2xl font-bold text-[#003399]">{cbamRows.length}</div>
+              <div className="text-xs text-[#475A78]">Verified Metal Batches</div>
+            </div>
+            <div className="rounded-2xl border border-[#C5D5EC] bg-white p-4">
+              <div className="font-mono text-2xl font-bold text-[#0B1B36]">{totalCbamGrossKg.toFixed(1)} kg</div>
+              <div className="text-xs text-[#475A78]">Gross Weighbridge Mass</div>
+            </div>
+            <div className="rounded-2xl border border-[#C5D5EC] bg-white p-4">
+              <div className="font-mono text-2xl font-bold text-[#306D52]">{totalCbamNetKg.toFixed(1)} kg</div>
+              <div className="text-xs text-[#475A78]">Net Verified Metal (Post-Impurity)</div>
+            </div>
+          </div>
+
+          <section className="rounded-2xl border border-[#C5D5EC] bg-white p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-bold text-[#0B1B36] flex items-center gap-2">
+                <Scale className="h-4 w-4 text-[#003399]" />
+                Verified Chain-of-Custody Ledger (v_cbam_scrap_provenance)
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={exportCbamCsv}
+                  disabled={cbamRows.length === 0}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#003399] hover:bg-[#002673] text-white px-3 py-1.5 text-xs font-bold disabled:opacity-50 transition"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Export CBAM Pre-Audit CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={exportCbamJson}
+                  disabled={cbamRows.length === 0}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#003399] text-[#003399] hover:bg-[#F2F6FC] px-3 py-1.5 text-xs font-bold disabled:opacity-50 transition"
+                >
+                  <FileJson className="h-3.5 w-3.5" />
+                  Export DPP JSON
+                </button>
+              </div>
+            </div>
+
+            {loading ? (
+              <p className="text-xs text-[#475A78]">Loading verified CBAM scrap metal manifests...</p>
+            ) : cbamRows.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#C5D5EC] bg-[#F2F6FC] p-6 text-center space-y-1.5">
+                <p className="text-sm font-bold text-[#0B1B36]">No verified CBAM scrap metal manifests yet</p>
+                <p className="text-xs text-[#475A78] max-w-lg mx-auto">
+                  All counters stay at 0 until a <span className="font-mono">CBAM_SCRAP_METAL</span> batch passes Stage-2 weighbridge verification on <span className="font-mono">/hub</span> and has its weighbridge ticket and CN code saved.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#C5D5EC] text-[#475A78]">
+                      <th className="py-2 pr-3">Batch / Ticket</th>
+                      <th className="py-2 pr-3">Metal &amp; Origin</th>
+                      <th className="py-2 pr-3">CN Code</th>
+                      <th className="py-2 pr-3">Receiving Facility</th>
+                      <th className="py-2 pr-3 text-right">Gross kg</th>
+                      <th className="py-2 pr-3 text-right">Impurity</th>
+                      <th className="py-2 pr-3 text-right">Net Metal kg</th>
+                      <th className="py-2">SHA-256 Digest</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cbamRows.map((r) => (
+                      <tr key={r.batch_uuid} className="border-b border-[#E6EEF9]">
+                        <td className="py-2.5 pr-3">
+                          <div className="font-mono font-bold text-[#0B1B36]">#{r.batch_uuid.slice(0, 8)}</div>
+                          <div className="font-mono text-[11px] text-[#475A78]">{r.weighbridge_ticket_ref}</div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <div className="font-semibold">{r.metal_category.replace(/_/g, ' ')}</div>
+                          <div className="text-[11px] text-[#475A78]">
+                            {r.origin_zone_gh} &middot; {r.scrap_origin_type.replace(/_/g, ' ')}
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-3 font-mono font-bold text-[#003399]">CN {r.downstream_cn_code}</td>
+                        <td className="py-2.5 pr-3">
+                          <div>{r.receiving_facility_name}</div>
+                          <div className="text-[11px] font-mono text-[#475A78]">{r.receiving_facility_country}</div>
+                        </td>
+                        <td className="py-2.5 pr-3 text-right font-mono">{Number(r.gross_weighbridge_kg).toFixed(1)}</td>
+                        <td className="py-2.5 pr-3 text-right font-mono">{Number(r.impurity_deduction_pct).toFixed(1)}%</td>
+                        <td className="py-2.5 pr-3 text-right font-mono font-bold text-[#306D52]">
+                          {Number(r.net_verified_metal_kg).toFixed(1)}
+                        </td>
+                        <td className="py-2.5 font-mono text-[10px] text-[#475A78]" title={r.record_sha256}>
+                          {r.record_sha256.slice(0, 14)}...
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

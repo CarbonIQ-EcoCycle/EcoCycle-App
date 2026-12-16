@@ -39,11 +39,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F4F7F5] text-[#132A24]">
+    <div className="min-h-screen flex flex-col bg-[#F4F7F5] text-[#132A24]">
       {/* Top Brand Header */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#193B33] text-white shadow-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#AEEDCB] text-[#193B33] shadow-sm">
               <svg
                 viewBox="0 0 24 24"
@@ -67,7 +67,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 EcoCycle
               </span>
               <span className="block text-[10px] font-medium uppercase tracking-widest text-[#AEEDCB]">
-                Field OS
+                Field OS &middot; CBAM
               </span>
             </div>
           </Link>
@@ -93,10 +93,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Status Pill + Login */}
-          <div className="flex items-center gap-2">
+          {/* Sister App Switcher + Status Pill + Login */}
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href="https://carbon-iq-app.vercel.app"
+              target="_blank"
+              rel="noreferrer"
+              title="Switch to CarbonIQ (Accra V2V Green Supply & Craftware)"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#A64226] hover:bg-[#8E361E] border border-[#E5B8A8]/40 pl-1.5 pr-2.5 py-1 text-[11px] font-bold text-[#FAF6EF] whitespace-nowrap transition shadow-xs"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" aria-hidden="true">
+                <path d="M4 13H20C20 17.5 16.5 20 12 20C7.5 20 4 17.5 4 13Z" fill="#FAF6EF" />
+                <path d="M12 12C12 7.5 15 5 19 4.5C18.5 8.5 16 11.2 12 12Z" fill="#AEEDCB" />
+              </svg>
+              <span>CarbonIQ</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+              className={`hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                 isOnline
                   ? 'bg-[#306D52]/80 text-[#AEEDCB]'
                   : 'bg-amber-500/20 text-amber-200'
@@ -131,12 +146,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content Area */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-5 md:pb-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 md:pb-10">
         {children}
       </main>
 
       {/* Mobile Bottom Tab Bar */}
-      <nav className="pb-safe fixed bottom-0 left-0 right-0 z-40 border-t border-[#D3DBD6] bg-white/95 backdrop-blur-md md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#D3DBD6] bg-white/95 backdrop-blur-md md:hidden pb-safe">
         <div className="mx-auto grid max-w-md grid-cols-5 px-2 pt-2">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;

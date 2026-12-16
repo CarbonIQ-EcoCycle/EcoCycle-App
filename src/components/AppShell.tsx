@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -22,6 +22,29 @@ const NAV_ITEMS = [
   { href: '/dashboard', label: 'Impact', icon: BarChart3 },
 ];
 
+function EcoCycleLogoMark() {
+  return (
+    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#AEEDCB] text-[#193B33] shadow-sm ring-1 ring-white/20">
+      <svg viewBox="0 0 28 28" className="h-5 w-5" fill="none" aria-hidden="true">
+        <circle cx="14" cy="14" r="9.5" stroke="#193B33" strokeWidth="2.1" strokeDasharray="44 14" />
+        <path d="M19.5 6.8L22.6 9.5L18.8 11.4" stroke="#193B33" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M14 19.5C14 14.4 17.2 11.2 21 10.8C20.5 15.2 17.8 18.8 14 19.5Z" fill="#306D52" />
+        <path d="M10.5 14.5H17.5" stroke="#193B33" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+}
+
+function CarbonIqSwitchMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" aria-hidden="true">
+      <path d="M4.5 13.5H19.5C19.5 17.4 16.3 19.8 12 19.8C7.7 19.8 4.5 17.4 4.5 13.5Z" fill="#FAF6EF" />
+      <path d="M7.5 16H16.5" stroke="#A64226" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M12 12.2C12 8.2 14.6 5.6 18.5 5.2C18 8.8 15.6 11.5 12 12.2Z" fill="#AEEDCB" />
+    </svg>
+  );
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isOnline, setIsOnline] = useState(true);
@@ -40,28 +63,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F7F5] text-[#132A24]">
-      {/* Top Brand Header */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#193B33] text-white shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#AEEDCB] text-[#193B33] shadow-sm">
-              <svg
-                viewBox="0 0 24 24"
-                className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
-                <path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.79 1.79 0 0 0 0-1.79l-1.35-2.32" />
-                <path d="m14 16-3 3 3 3" />
-                <path d="M8.293 13.596 7.196 9.5 3.1 10.598" />
-                <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843" />
-                <path d="m13.378 9.633 4.096 1.098 1.097-4.096" />
-              </svg>
-            </span>
+            <EcoCycleLogoMark />
             <div className="leading-tight">
               <span className="block text-base font-bold tracking-tight">
                 EcoCycle
@@ -72,7 +77,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
           <nav className="hidden items-center gap-1 md:flex">
             {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
@@ -93,19 +97,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Sister App Switcher + Status Pill + Login */}
           <div className="flex items-center gap-2 shrink-0">
             <a
               href="https://carbon-iq-app.vercel.app"
               target="_blank"
               rel="noreferrer"
               title="Switch to CarbonIQ (Accra V2V Green Supply & Craftware)"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#A64226] hover:bg-[#8E361E] border border-[#E5B8A8]/40 pl-1.5 pr-2.5 py-1 text-[11px] font-bold text-[#FAF6EF] whitespace-nowrap transition shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#A64226] hover:bg-[#8E361E] border border-[#F0B8A4]/50 pl-2 pr-3 py-1 text-[11px] font-bold text-[#FAF6EF] whitespace-nowrap transition shadow-xs"
             >
-              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" aria-hidden="true">
-                <path d="M4 13H20C20 17.5 16.5 20 12 20C7.5 20 4 17.5 4 13Z" fill="#FAF6EF" />
-                <path d="M12 12C12 7.5 15 5 19 4.5C18.5 8.5 16 11.2 12 12Z" fill="#AEEDCB" />
-              </svg>
+              <CarbonIqSwitchMark />
               <span>CarbonIQ</span>
               <span aria-hidden="true">&rarr;</span>
             </a>
@@ -145,12 +145,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Main Content Area */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 md:pb-10">
         {children}
       </main>
 
-      {/* Mobile Bottom Tab Bar */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#D3DBD6] bg-white/95 backdrop-blur-md md:hidden pb-safe">
         <div className="mx-auto grid max-w-md grid-cols-5 px-2 pt-2">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {

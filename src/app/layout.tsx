@@ -10,9 +10,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'EcoCycle — Turning Waste Into Worth',
+  title: 'EcoCycle â€” Turning Waste Into Worth',
   description:
-    'Offline-first AI waste classification, roaming collector manifests, and two-stage weighbridge verification.',
+    'Offline-first AI waste classification, GRA stamp PET deduplication, roaming collector manifests, and two-stage weighbridge verification.',
 };
 
 export const viewport: Viewport = {

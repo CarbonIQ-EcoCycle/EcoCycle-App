@@ -21,6 +21,7 @@ import {
 } from '@/lib/datasetCollector';
 import { saveWasteScanEvent } from '@/lib/scanBridge';
 import DatasetFlywheelCard from '@/components/DatasetFlywheelCard';
+import GraStampQrGate from '@/components/GraStampQrGate';
 
 interface MaterialMeta {
   label: string;
@@ -383,6 +384,8 @@ export default function ScanPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
+      <GraStampQrGate />
+
       {/* Header Banner */}
       <section className="rounded-3xl bg-[#193B33] p-5 text-white shadow-md sm:p-6">
         <div className="flex items-start justify-between gap-3">

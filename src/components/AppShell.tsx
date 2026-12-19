@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   Home,
   ScanLine,
+  QrCode,
   Truck,
   Scale,
   BarChart3,
@@ -17,6 +18,7 @@ import {
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/scan', label: 'Scan', icon: ScanLine },
+  { href: '/walk-by', label: 'Walk-By', icon: QrCode },
   { href: '/collector', label: 'Collector', icon: Truck },
   { href: '/hub', label: 'Hub', icon: Scale },
   { href: '/dashboard', label: 'Impact', icon: BarChart3 },
@@ -84,7 +86,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition ${
                     active
                       ? 'bg-[#306D52] text-white shadow-inner'
                       : 'text-white/80 hover:bg-white/10 hover:text-white'
@@ -150,27 +152,27 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#D3DBD6] bg-white/95 backdrop-blur-md md:hidden pb-safe">
-        <div className="mx-auto grid max-w-md grid-cols-5 px-2 pt-2">
+        <div className="mx-auto grid max-w-md grid-cols-6 px-1 pt-2">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
               <Link
                 key={href}
                 href={href}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition ${
                   active
                     ? 'text-[#193B33]'
                     : 'text-[#5C6B65] hover:text-[#306D52]'
                 }`}
               >
                 <span
-                  className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
+                  className={`flex h-7 w-9 items-center justify-center rounded-full transition ${
                     active ? 'bg-[#AEEDCB] text-[#193B33]' : 'bg-transparent'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
                 </span>
-                <span>{label}</span>
+                <span className="truncate">{label}</span>
               </Link>
             );
           })}

@@ -1,8 +1,7 @@
 'use client';
 
-import Dexie from 'dexie';
 import { createClient } from '@supabase/supabase-js';
-import type { MaterialClassId } from '@/lib/taxonomy';
+import type { IdentifierType, MaterialClassId } from '@/lib/taxonomy';
 import { db as existingDexie } from '@/lib/offlineDb';
 
 export interface ScanWasteEventInput {
@@ -14,13 +13,38 @@ export interface ScanWasteEventInput {
   dispatchable: boolean;
   surchargeBucket: string | null;
   thermalIntegrity: string | null;
+  vehicleVin?: string | null;
+  assetIdentifier?: string | null;
+  identifierType?: IdentifierType | null;
+  hazardFlag?: boolean;
+  alloyOrGrade?: string | null;
+  assetMetadata?: Record<string, unknown> | null;
 }
 
 export async function saveWasteScanEvent(
   input: ScanWasteEventInput
 ): Promise<{ localSaved: boolean; cloudSynced: boolean }> {
   const nowIso = new Date().toISOString();
-  const nowMs = Date.now();
+
+  const hasAutoFields = Boolean(
+    input.vehicleVin ||
+      input.assetIdentifier ||
+      input.identifierType ||
+      input.hazardFlag ||
+      input.alloyOrGrade ||
+      (input.assetMetadata && Object.keys(input.assetMetadata).length > 0)
+  );
+
+  const autoColumns: Record<string, unknown> = hasAutoFields
+    ? {
+        vehicle_vin: input.vehicleVin ?? null,
+        asset_identifier: input.assetIdentifier ?? null,
+        identifier_type: input.identifierType ?? 'VISUAL_ONLY',
+        hazard_flag: Boolean(input.hazardFlag),
+        alloy_or_grade: input.alloyOrGrade ?? null,
+        asset_metadata: input.assetMetadata ?? {},
+      }
+    : {};
 
   const snakeRow: Record<string, unknown> = {
     event_uuid: input.eventUuid,
@@ -36,42 +60,25 @@ export async function saveWasteScanEvent(
     i_hub_verified: false,
     synced: false,
     created_at: nowIso,
-  };
-
-  const camelRow: Record<string, unknown> = {
-    eventUuid: input.eventUuid,
-    batchUuid: null,
-    materialClass: input.materialClass,
-    materialStream: input.materialStream,
-    zoneCode: input.zoneCode,
-    estWeightKg: input.estWeightKg,
-    dispatchable: input.dispatchable,
-    surchargeBucket: input.surchargeBucket,
-    thermalIntegrity: input.thermalIntegrity,
-    iGateConfirmed: false,
-    iHubVerified: false,
-    synced: false,
-    createdAt: nowIso,
-    createdAtEpochMs: nowMs,
+    ...autoColumns,
   };
 
   let localSaved = false;
   try {
-  const tableRef = (
-    existingDexie as unknown as Record<
-      string,
-      { put: (row: Record<string, unknown>) => Promise<unknown> } | undefined
-    >
-  )['waste_events'];
-  if (tableRef && typeof tableRef.put === 'function') {
-    await tableRef.put(snakeRow);
-  }
+    const tableRef = (
+      existingDexie as unknown as Record<
+        string,
+        { put: (row: Record<string, unknown>) => Promise<unknown> } | undefined
+      >
+    )['waste_events'];
+    if (tableRef && typeof tableRef.put === 'function') {
+      await tableRef.put(snakeRow);
+    }
     localSaved = true;
   } catch {
     localSaved = false;
   }
 
-  // Best-effort cloud sync to Supabase waste_events if online & configured
   let cloudSynced = false;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
@@ -95,6 +102,7 @@ export async function saveWasteScanEvent(
           thermal_integrity: input.thermalIntegrity,
           i_gate_confirmed: false,
           i_hub_verified: false,
+          ...autoColumns,
         },
         { onConflict: 'event_uuid' }
       );

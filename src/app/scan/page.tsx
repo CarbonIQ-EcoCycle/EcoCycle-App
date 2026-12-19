@@ -13,8 +13,20 @@ import {
   Scale,
   Recycle,
   X,
+  Car,
+  QrCode,
+  Wrench,
 } from 'lucide-react';
-import { MATERIALS, type MaterialClassId } from '@/lib/taxonomy';
+import {
+  AUTO_CLASSES,
+  HOUSEHOLD_CLASSES,
+  MATERIALS,
+  needsHazardCheck,
+  needsMelamineCheck,
+  type IdentifierType,
+  type MaterialClassId,
+  type ScanMode,
+} from '@/lib/taxonomy';
 import {
   createTrainingThumbnail,
   queueAndUploadTrainingSample,
@@ -30,82 +42,20 @@ interface MaterialMeta {
   guidance: string;
 }
 
-const FALLBACK_META: Record<string, MaterialMeta> = {
-  EPS_STYROFOAM: {
-    label: 'Styrofoam (EPS)',
-    stream: 'DOMESTIC_PLASTIC_PACKAGING',
-    dispatchable: false,
-    guidance: 'Not recyclable locally. Keep out of open burn piles and log under EPA ban tracking.',
-  },
-  RIGID_PP_PET: {
-    label: 'Rigid Plastic (PP / PET)',
-    stream: 'DOMESTIC_PLASTIC_PACKAGING',
-    dispatchable: true,
-    guidance: 'Rinse oil or stew residue before listing so roaming collectors accept the load.',
-  },
-  LINED_PAPER_CARTON: {
-    label: 'Plastic / Wax-Lined Paper',
-    stream: 'DOMESTIC_PLASTIC_PACKAGING',
-    dispatchable: false,
-    guidance: 'Contains thin plastic or wax barrier—keep out of organic compost.',
-  },
-  UNLINED_AGRI_FIBER: {
-    label: 'Unlined Agri-Fiber (Bagasse)',
-    stream: 'DOMESTIC_PLASTIC_PACKAGING',
-    dispatchable: false,
-    guidance: 'Compostable when unlined and free of plastic resin coatings.',
-  },
-  ALUMINIUM_FOIL_TRAY: {
-    label: 'Aluminium Foil Tray',
-    stream: 'CBAM_SCRAP_METAL',
-    dispatchable: true,
-    guidance: 'Wipe food scraps clean and bundle for metal collectors.',
-  },
-  THIN_LDPE_BAG: {
-    label: 'Thin Polythene ("Rubber") Bag',
-    stream: 'DOMESTIC_PLASTIC_PACKAGING',
-    dispatchable: false,
-    guidance: 'Low resale value when soiled; avoid packing boiling hot food inside.',
-  },
-  REUSABLE_CONTAINER: {
-    label: 'Reusable Container (Intact)',
-    stream: 'DOMESTIC_PLASTIC_PACKAGING',
-    dispatchable: false,
-    guidance: 'Logged as reusable adoption (ceramic, glass, steel, or intact melamine).',
-  },
-  BROKEN_MELAMINE_THERMOSET: {
-    label: 'Broken Melamine / Ceramic (Non-Recyclable)',
-    stream: 'NON_RECYCLABLE_RESIDUAL',
-    dispatchable: false,
-    guidance: 'Thermoset resin or broken ceramic cannot be remelted. Keep out of plastic sacks and do not burn.',
-  },
-  SCRAP_IRON: {
-    label: 'Scrap Iron',
-    stream: 'CBAM_SCRAP_METAL',
-    dispatchable: true,
-    guidance: 'Eligible for Stage-2 hub weighbridge provenance logging (EU CBAM metal track).',
-  },
-  SCRAP_STEEL: {
-    label: 'Scrap Steel',
-    stream: 'CBAM_SCRAP_METAL',
-    dispatchable: true,
-    guidance: 'Eligible for Stage-2 hub weighbridge provenance logging (EU CBAM metal track).',
-  },
-  SCRAP_ALUMINIUM: {
-    label: 'Scrap Aluminium',
-    stream: 'CBAM_SCRAP_METAL',
-    dispatchable: true,
-    guidance: 'High scrap value; eligible for hub weighbridge provenance logging.',
-  },
-};
-
-const ALL_CLASS_IDS = Object.keys(MATERIALS) as MaterialClassId[];
-
-const ZONES = [
+const HOUSEHOLD_ZONES = [
   { id: 'UG_LEGON', label: 'UG Legon Campus' },
   { id: 'MADINA', label: 'Madina' },
   { id: 'EAST_LEGON', label: 'East Legon' },
   { id: 'OSU', label: 'Osu' },
+  { id: 'ACCRA_CENTRAL', label: 'Accra Central' },
+];
+
+const AUTO_ZONES = [
+  { id: 'ABOSSEY_OKAI', label: 'Abossey Okai (Auto Hub)' },
+  { id: 'SUAME_MAGAZINE', label: 'Suame Magazine (Kumasi)' },
+  { id: 'SPINTEX_FLEET', label: 'Spintex / Accra Fleet Corridor' },
+  { id: 'TEMA_INDUSTRIAL', label: 'Tema Industrial / Port' },
+  { id: 'MADINA', label: 'Madina Fitting & Garages' },
   { id: 'ACCRA_CENTRAL', label: 'Accra Central' },
 ];
 
@@ -120,36 +70,30 @@ const THERMAL_OPTIONS = [
   { id: 'SOFTENED_OR_LEAKED', label: 'Softened / Leaked' },
 ];
 
+const IDENTIFIER_TYPE_LABELS: Record<IdentifierType, string> = {
+  EU_BATTERY_QR: 'EU Battery Passport QR',
+  DOT_TYRE_CODE: 'DOT / TIN Sidewall Code',
+  OEM_DATAMATRIX: 'OEM 2D DataMatrix / Part ID',
+  VIN_BARCODE: '17-Char Vehicle VIN',
+  VISUAL_ONLY: 'Visual / Unmarked Part',
+};
+
 function getMaterialMeta(id: MaterialClassId): MaterialMeta {
-  const fromTaxonomy = (MATERIALS as unknown as Record<string, Record<string, unknown>>)[id];
-  const fb = FALLBACK_META[id] ?? {
+  const spec = MATERIALS[id];
+  if (spec) {
+    return {
+      label: spec.displayName,
+      stream: spec.stream,
+      dispatchable: spec.dispatchable,
+      guidance: spec.prepGuidance,
+    };
+  }
+  return {
     label: id.replaceAll('_', ' '),
     stream: 'DOMESTIC_PLASTIC_PACKAGING',
     dispatchable: false,
-    guidance: 'Log material details accurately for local recycling and transition audits.',
+    guidance: 'Log material details accurately for recycling and transition audits.',
   };
-
-  const label =
-    (typeof fromTaxonomy?.displayName === 'string' && fromTaxonomy.displayName) ||
-    (typeof fromTaxonomy?.label === 'string' && fromTaxonomy.label) ||
-    (typeof fromTaxonomy?.name === 'string' && fromTaxonomy.name) ||
-    fb.label;
-
-  const stream =
-    (typeof fromTaxonomy?.stream === 'string' && fromTaxonomy.stream) ||
-    fb.stream;
-
-  const dispatchable =
-    typeof fromTaxonomy?.dispatchable === 'boolean'
-      ? fromTaxonomy.dispatchable
-      : fb.dispatchable;
-
-  const guidance =
-    (typeof fromTaxonomy?.prepGuidance === 'string' && fromTaxonomy.prepGuidance) ||
-    (typeof fromTaxonomy?.guidance === 'string' && fromTaxonomy.guidance) ||
-    fb.guidance;
-
-  return { label, stream, dispatchable, guidance };
 }
 
 function generateUuid(): string {
@@ -164,22 +108,75 @@ function generateUuid(): string {
 }
 
 function streamBadgeStyle(stream: string): { label: string; className: string } {
-  if (stream === 'CBAM_SCRAP_METAL') {
-    return {
-      label: 'EU CBAM Scrap Metal',
-      className: 'bg-[#193B33] text-[#AEEDCB]',
-    };
+  switch (stream) {
+    case 'CBAM_SCRAP_METAL':
+      return {
+        label: 'EU CBAM Scrap Metal',
+        className: 'bg-[#193B33] text-[#AEEDCB]',
+      };
+    case 'AUTO_BATTERY_HAZMAT':
+      return {
+        label: 'EPA Hazmat / Battery',
+        className: 'bg-amber-100 text-amber-900',
+      };
+    case 'AUTO_TYRE_RUBBER':
+      return {
+        label: 'End-of-Life Tyre',
+        className: 'bg-slate-800 text-slate-100',
+      };
+    case 'AUTO_POLYMER_SCRAP':
+      return {
+        label: 'Auto Polymer Regrind',
+        className: 'bg-teal-100 text-teal-900',
+      };
+    case 'NON_RECYCLABLE_RESIDUAL':
+      return {
+        label: 'Blocked Residual',
+        className: 'bg-rose-100 text-rose-800',
+      };
+    default:
+      return {
+        label: 'Domestic Packaging',
+        className: 'bg-[#AEEDCB]/50 text-[#193B33]',
+      };
   }
-  if (stream === 'NON_RECYCLABLE_RESIDUAL') {
-    return {
-      label: 'Blocked Residual',
-      className: 'bg-rose-100 text-rose-800',
+}
+
+async function detectLocalBarcode(
+  file: File
+): Promise<{ rawValue: string; format: string } | null> {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    BarcodeDetector?: new (opts?: { formats?: string[] }) => {
+      detect: (
+        source: ImageBitmapSource
+      ) => Promise<Array<{ rawValue?: string; format?: string }>>;
     };
-  }
-  return {
-    label: 'Domestic Packaging',
-    className: 'bg-[#AEEDCB]/50 text-[#193B33]',
   };
+  if (typeof win.BarcodeDetector !== 'function') return null;
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const detector = new win.BarcodeDetector({
+      formats: ['qr_code', 'data_matrix', 'code_128', 'code_39', 'ean_13'],
+    });
+    const img = new Image();
+    img.src = objectUrl;
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Image load failed'));
+    });
+    const hits = await detector.detect(img);
+    const hit = hits.find(
+      (h) => typeof h.rawValue === 'string' && h.rawValue.trim().length > 0
+    );
+    if (!hit?.rawValue) return null;
+    return { rawValue: hit.rawValue.trim(), format: hit.format || 'unknown' };
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 interface VisionPrediction {
@@ -188,11 +185,18 @@ interface VisionPrediction {
   modelUsed: string;
   isGlossyOrAmbiguousBowl: boolean;
   reasoning: string;
+  assetIdentifier?: string | null;
+  identifierType?: IdentifierType;
+  alloyOrGrade?: string | null;
+  hazardFlag?: boolean;
+  assetMetadata?: Record<string, unknown>;
 }
 
 export default function ScanPage() {
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [scanMode, setScanMode] = useState<ScanMode>('household');
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [thumbnailBase64, setThumbnailBase64] = useState<string | null>(null);
@@ -203,12 +207,21 @@ export default function ScanPage() {
 
   const [selectedClass, setSelectedClass] = useState<MaterialClassId>('RIGID_PP_PET');
   const [showDisambiguation, setShowDisambiguation] = useState(false);
+  const [showHazardModal, setShowHazardModal] = useState(false);
   const [disambiguationUsed, setDisambiguationUsed] = useState(false);
 
   const [zoneCode, setZoneCode] = useState('UG_LEGON');
   const [weightKg, setWeightKg] = useState('');
   const [surcharge, setSurcharge] = useState<string | null>(null);
   const [thermal, setThermal] = useState<string | null>(null);
+
+  // Automotive / Garage & Fleet session state
+  const [vehicleVin, setVehicleVin] = useState('');
+  const [assetIdentifier, setAssetIdentifier] = useState('');
+  const [identifierType, setIdentifierType] = useState<IdentifierType>('VISUAL_ONLY');
+  const [alloyOrGrade, setAlloyOrGrade] = useState('');
+  const [hazardFlag, setHazardFlag] = useState(false);
+  const [localBarcodeNote, setLocalBarcodeNote] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [saveBanner, setSaveBanner] = useState<string | null>(null);
@@ -217,19 +230,65 @@ export default function ScanPage() {
   const [flywheelRefresh, setFlywheelRefresh] = useState(0);
   const [lastDatasetNote, setLastDatasetNote] = useState<string | null>(null);
 
+  const activeClassList = scanMode === 'auto' ? AUTO_CLASSES : HOUSEHOLD_CLASSES;
+  const activeZones = scanMode === 'auto' ? AUTO_ZONES : HOUSEHOLD_ZONES;
   const activeMeta = getMaterialMeta(selectedClass);
   const streamBadge = streamBadgeStyle(activeMeta.stream);
   const isHumanCorrection =
     prediction !== null && prediction.predictedClass !== selectedClass;
+
+  function switchScanMode(nextMode: ScanMode) {
+    if (nextMode === scanMode) return;
+    setScanMode(nextMode);
+    setPrediction(null);
+    setVisionError(null);
+    setSaveBanner(null);
+    setLocalBarcodeNote(null);
+    setShowDisambiguation(false);
+    setShowHazardModal(false);
+
+    if (nextMode === 'auto') {
+      setSelectedClass('AUTO_TYRE_CAR_FLEET');
+      setZoneCode('ABOSSEY_OKAI');
+    } else {
+      setSelectedClass('RIGID_PP_PET');
+      setZoneCode('UG_LEGON');
+      setHazardFlag(false);
+      setAssetIdentifier('');
+      setAlloyOrGrade('');
+      setIdentifierType('VISUAL_ONLY');
+    }
+  }
 
   async function handleImagePicked(file: File) {
     setVisionError(null);
     setSaveBanner(null);
     setPrediction(null);
     setDisambiguationUsed(false);
+    setLocalBarcodeNote(null);
 
     try {
-      // Compress once to a fast 512px JPEG (~40 KB) used for both Vision API and Phase 2 Dataset
+      let decodedCode: string | null = assetIdentifier.trim() || null;
+
+      if (scanMode === 'auto') {
+        const localHit = await detectLocalBarcode(file);
+        if (localHit) {
+          decodedCode = localHit.rawValue;
+          setAssetIdentifier(localHit.rawValue);
+          setLocalBarcodeNote(
+            `Offline code read (${localHit.format}): ${localHit.rawValue}`
+          );
+          if (/^[A-HJ-NPR-Z0-9]{17}$/i.test(localHit.rawValue)) {
+            setVehicleVin(localHit.rawValue.toUpperCase());
+            setIdentifierType('VIN_BARCODE');
+          } else if (localHit.format === 'qr_code') {
+            setIdentifierType('EU_BATTERY_QR');
+          } else if (localHit.format === 'data_matrix') {
+            setIdentifierType('OEM_DATAMATRIX');
+          }
+        }
+      }
+
       const thumbDataUrl = await createTrainingThumbnail(file, 512, 0.8);
       setPreviewUrl(thumbDataUrl);
       setThumbnailBase64(thumbDataUrl);
@@ -242,6 +301,9 @@ export default function ScanPage() {
         body: JSON.stringify({
           imageBase64: thumbDataUrl,
           mimeType: 'image/jpeg',
+          mode: scanMode,
+          scannedCode: decodedCode,
+          vehicleVin: scanMode === 'auto' ? vehicleVin.trim() || null : null,
         }),
       });
 
@@ -259,27 +321,50 @@ export default function ScanPage() {
       const nextPrediction: VisionPrediction = {
         predictedClass: predClass,
         confidence: conf,
-        modelUsed: typeof payload.modelUsed === 'string' ? payload.modelUsed : 'Gemini Vision',
+        modelUsed:
+          typeof payload.modelUsed === 'string' ? payload.modelUsed : 'Gemini Vision',
         isGlossyOrAmbiguousBowl: ambiguous,
         reasoning:
           typeof payload.reasoning === 'string'
             ? payload.reasoning
             : 'Classified via Gemini Vision.',
+        assetIdentifier:
+          typeof payload.assetIdentifier === 'string' ? payload.assetIdentifier : null,
+        identifierType: payload.identifierType as IdentifierType | undefined,
+        alloyOrGrade:
+          typeof payload.alloyOrGrade === 'string' ? payload.alloyOrGrade : null,
+        hazardFlag: Boolean(payload.hazardFlag),
+        assetMetadata:
+          payload.assetMetadata && typeof payload.assetMetadata === 'object'
+            ? (payload.assetMetadata as Record<string, unknown>)
+            : undefined,
       };
 
       setPrediction(nextPrediction);
       setSelectedClass(predClass);
 
-      const needsCheck =
-        ambiguous ||
-        (conf < 0.78 &&
-          (predClass === 'RIGID_PP_PET' ||
-            predClass === 'REUSABLE_CONTAINER' ||
-            predClass === 'BROKEN_MELAMINE_THERMOSET'));
+      if (scanMode === 'auto') {
+        if (nextPrediction.assetIdentifier) {
+          setAssetIdentifier(nextPrediction.assetIdentifier);
+        }
+        if (nextPrediction.identifierType) {
+          setIdentifierType(nextPrediction.identifierType);
+        }
+        if (nextPrediction.alloyOrGrade) {
+          setAlloyOrGrade(nextPrediction.alloyOrGrade);
+        }
+        const flagged = Boolean(nextPrediction.hazardFlag);
+        setHazardFlag(flagged);
 
-      if (needsCheck) {
-        setShowDisambiguation(true);
-        setDisambiguationUsed(true);
+        if (needsHazardCheck(predClass, flagged) || Boolean(payload.needsHazardCheck)) {
+          setShowHazardModal(true);
+          setDisambiguationUsed(true);
+        }
+      } else {
+        if (ambiguous || needsMelamineCheck(predClass, conf)) {
+          setShowDisambiguation(true);
+          setDisambiguationUsed(true);
+        }
       }
     } catch (err: unknown) {
       setVisionError(
@@ -310,6 +395,11 @@ export default function ScanPage() {
     setSurcharge(null);
     setThermal(null);
     setDisambiguationUsed(false);
+    setLocalBarcodeNote(null);
+    setAssetIdentifier('');
+    setAlloyOrGrade('');
+    setHazardFlag(false);
+    setIdentifierType('VISUAL_ONLY');
   }
 
   async function handleSaveScan() {
@@ -331,6 +421,19 @@ export default function ScanPage() {
           activeMeta.stream === 'DOMESTIC_PLASTIC_PACKAGING' ? surcharge : null,
         thermalIntegrity:
           activeMeta.stream === 'DOMESTIC_PLASTIC_PACKAGING' ? thermal : null,
+        ...(scanMode === 'auto'
+          ? {
+              vehicleVin: vehicleVin.trim().toUpperCase() || null,
+              assetIdentifier: assetIdentifier.trim() || null,
+              identifierType,
+              hazardFlag,
+              alloyOrGrade: alloyOrGrade.trim() || null,
+              assetMetadata: {
+                ...(prediction?.assetMetadata ?? {}),
+                scanMode: 'auto',
+              },
+            }
+          : {}),
       });
 
       let datasetMsg = '';
@@ -367,12 +470,20 @@ export default function ScanPage() {
           ? 'Saved to offline queue'
           : 'Logged';
 
+      const hazardTag = scanMode === 'auto' && hazardFlag ? ' • HAZMAT FLAGGED' : '';
+
       setSaveBanner(
-        `${activeMeta.label} recorded (${syncLabel}${datasetMsg}).`
+        `${activeMeta.label} recorded (${syncLabel}${hazardTag}${datasetMsg}).`
       );
       setWeightKg('');
       setSurcharge(null);
       setThermal(null);
+      if (scanMode === 'auto') {
+        setAssetIdentifier('');
+        setAlloyOrGrade('');
+        setHazardFlag(false);
+        setIdentifierType('VISUAL_ONLY');
+      }
     } catch (err: unknown) {
       setVisionError(
         err instanceof Error ? err.message : 'Failed to save scan record.'
@@ -386,18 +497,22 @@ export default function ScanPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       <GraStampQrGate />
 
-      {/* Header Banner */}
+      {/* Header Banner + Mode Switcher */}
       <section className="rounded-3xl bg-[#193B33] p-5 text-white shadow-md sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-widest text-[#AEEDCB]">
-              01 • AI Material Scanner
+              {scanMode === 'auto'
+                ? '01 • Garage & Fleet Dismantling Scanner'
+                : '01 • AI Material Scanner'}
             </p>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
-              Snap, Verify &amp; Log
+              {scanMode === 'auto' ? 'Scan Tyres, Batteries & Auto Metal' : 'Snap, Verify & Log'}
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-white/80 sm:text-sm">
-              11-class plastic, post-Styrofoam &amp; CBAM metal sorting with ceramic/melamine checks and automatic Phase 2 dataset collection.
+              {scanMode === 'auto'
+                ? 'VIN-linked dismantling logs with DOT tyre OCR, 2027 EU Battery QR reads, EPA ULAB safety checks, and pure CBAM metal sorting.'
+                : '11-class plastic, post-Styrofoam & CBAM metal sorting with ceramic/melamine checks and automatic Phase 2 dataset collection.'}
             </p>
           </div>
           {previewUrl && (
@@ -411,7 +526,71 @@ export default function ScanPage() {
             </button>
           )}
         </div>
+
+        {/* Household vs. Garage & Fleet Toggle */}
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-[#132A24] p-1">
+          <button
+            type="button"
+            onClick={() => switchScanMode('household')}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
+              scanMode === 'household'
+                ? 'bg-[#AEEDCB] text-[#193B33] shadow-xs'
+                : 'text-white/75 hover:text-white'
+            }`}
+          >
+            <Recycle className="h-3.5 w-3.5" />
+            Household &amp; Campus
+          </button>
+          <button
+            type="button"
+            onClick={() => switchScanMode('auto')}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
+              scanMode === 'auto'
+                ? 'bg-[#AEEDCB] text-[#193B33] shadow-xs'
+                : 'text-white/75 hover:text-white'
+            }`}
+          >
+            <Car className="h-3.5 w-3.5" />
+            Garage &amp; Fleet
+          </button>
+        </div>
       </section>
+
+      {/* Active VIN Dismantling Ticket (Garage & Fleet Mode Only) */}
+      {scanMode === 'auto' && (
+        <section className="rounded-2xl border border-[#306D52]/30 bg-[#F4F7F5] p-4 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="vehicle-vin-input"
+              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#193B33]"
+            >
+              <Wrench className="h-3.5 w-3.5 text-[#306D52]" />
+              Active Vehicle VIN / Fleet Ticket (Optional)
+            </label>
+            {vehicleVin && (
+              <button
+                type="button"
+                onClick={() => setVehicleVin('')}
+                className="text-[11px] font-semibold text-[#5C6B65] underline hover:text-[#193B33]"
+              >
+                Clear VIN
+              </button>
+            )}
+          </div>
+          <input
+            id="vehicle-vin-input"
+            type="text"
+            maxLength={24}
+            placeholder="e.g., JTDBR32E830012345 or Fleet ID GR-4021-22"
+            value={vehicleVin}
+            onChange={(e) => setVehicleVin(e.target.value.toUpperCase())}
+            className="mt-2 w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 font-mono text-sm font-semibold text-[#193B33] uppercase focus:border-[#306D52] focus:outline-none"
+          />
+          <p className="mt-1.5 text-[11px] text-[#5C6B65]">
+            Stays pinned across multiple scans (4 tyres, 1 battery, rims, rotors) so every part links to the same dismantling job while auto-sorting into separate collector streams.
+          </p>
+        </section>
+      )}
 
       {/* Camera & Upload Viewfinder Card */}
       <section className="rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-sm sm:p-5">
@@ -443,9 +622,15 @@ export default function ScanPage() {
               {classifying && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#193B33]/75 text-white backdrop-blur-xs">
                   <Loader2 className="h-8 w-8 animate-spin text-[#AEEDCB]" />
-                  <p className="text-sm font-bold">Analyzing material class...</p>
+                  <p className="text-sm font-bold">
+                    {scanMode === 'auto'
+                      ? 'Reading automotive part & codes...'
+                      : 'Analyzing material class...'}
+                  </p>
                   <p className="text-[11px] text-white/80">
-                    Checking plastics, ceramic/melamine &amp; scrap metals
+                    {scanMode === 'auto'
+                      ? 'Checking DOT sidewall, Battery QR, alloy grade & hazmat'
+                      : 'Checking plastics, ceramic/melamine & scrap metals'}
                   </p>
                 </div>
               )}
@@ -453,13 +638,21 @@ export default function ScanPage() {
           ) : (
             <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#193B33] text-[#AEEDCB] shadow-sm">
-                <Camera className="h-7 w-7" />
+                {scanMode === 'auto' ? (
+                  <Car className="h-7 w-7" />
+                ) : (
+                  <Camera className="h-7 w-7" />
+                )}
               </div>
               <p className="mt-3 text-sm font-bold text-[#193B33]">
-                Capture or upload an item photo
+                {scanMode === 'auto'
+                  ? 'Snap a tyre sidewall, battery label/QR, or scrap part'
+                  : 'Capture or upload an item photo'}
               </p>
               <p className="mt-1 max-w-sm text-xs text-[#5C6B65]">
-                Works on phone cameras and laptops. Photos are auto-resized to 512px for fast mobile data and Phase 2 training.
+                {scanMode === 'auto'
+                  ? 'Reads QR, 2D DataMatrix & VIN barcodes offline at full resolution, then runs DOT/alloy vision OCR.'
+                  : 'Works on phone cameras and laptops. Photos are auto-resized to 512px for fast mobile data and Phase 2 training.'}
               </p>
             </div>
           )}
@@ -486,6 +679,13 @@ export default function ScanPage() {
             Upload Photo
           </button>
         </div>
+
+        {localBarcodeNote && (
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#306D52]/30 bg-[#AEEDCB]/25 p-3 text-xs font-semibold text-[#193B33]">
+            <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-[#306D52]" />
+            <span className="break-all">{localBarcodeNote}</span>
+          </div>
+        )}
 
         {visionError && (
           <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
@@ -525,33 +725,55 @@ export default function ScanPage() {
         {/* Active Material Summary */}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${streamBadge.className}`}
-            >
-              {activeMeta.stream === 'CBAM_SCRAP_METAL' ? (
-                <Scale className="h-3 w-3" />
-              ) : activeMeta.stream === 'NON_RECYCLABLE_RESIDUAL' ? (
-                <ShieldAlert className="h-3 w-3" />
-              ) : (
-                <Recycle className="h-3 w-3" />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${streamBadge.className}`}
+              >
+                {activeMeta.stream === 'CBAM_SCRAP_METAL' ? (
+                  <Scale className="h-3 w-3" />
+                ) : activeMeta.stream === 'NON_RECYCLABLE_RESIDUAL' ||
+                  activeMeta.stream === 'AUTO_BATTERY_HAZMAT' ? (
+                  <ShieldAlert className="h-3 w-3" />
+                ) : (
+                  <Recycle className="h-3 w-3" />
+                )}
+                {streamBadge.label}
+              </span>
+              {scanMode === 'auto' && hazardFlag && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                  <AlertTriangle className="h-3 w-3" />
+                  HAZMAT FLAGGED
+                </span>
               )}
-              {streamBadge.label}
-            </span>
+            </div>
             <h2 className="mt-1.5 text-lg font-extrabold text-[#193B33]">
               {activeMeta.label}
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setShowDisambiguation(true);
-              setDisambiguationUsed(true);
-            }}
-            className="rounded-lg border border-[#D3DBD6] bg-[#F4F7F5] px-2.5 py-1.5 text-[11px] font-semibold text-[#193B33] transition hover:border-[#306D52]"
-          >
-            Ceramic / Melamine Check
-          </button>
+          {scanMode === 'auto' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setShowHazardModal(true);
+                setDisambiguationUsed(true);
+              }}
+              className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100"
+            >
+              Battery / Hazmat Check
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setShowDisambiguation(true);
+                setDisambiguationUsed(true);
+              }}
+              className="rounded-lg border border-[#D3DBD6] bg-[#F4F7F5] px-2.5 py-1.5 text-[11px] font-semibold text-[#193B33] transition hover:border-[#306D52]"
+            >
+              Ceramic / Melamine Check
+            </button>
+          )}
         </div>
 
         <p className="rounded-xl bg-[#F4F7F5] px-3.5 py-2.5 text-xs leading-relaxed text-[#5C6B65]">
@@ -559,14 +781,16 @@ export default function ScanPage() {
           {activeMeta.guidance}
         </p>
 
-        {/* Manual 11-Class Selector / Human Correction */}
+        {/* Manual Taxonomy Selector / Human Correction */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label
               htmlFor="material-class-select"
               className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
             >
-              Verified Material Class (11-Class Taxonomy)
+              {scanMode === 'auto'
+                ? 'Verified Automotive Component Class'
+                : 'Verified Material Class (11-Class Taxonomy)'}
             </label>
             {isHumanCorrection && (
               <span className="rounded-full bg-[#AEEDCB] px-2 py-0.5 text-[10px] font-bold text-[#193B33]">
@@ -580,13 +804,95 @@ export default function ScanPage() {
             onChange={(e) => setSelectedClass(e.target.value as MaterialClassId)}
             className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-sm font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
           >
-            {ALL_CLASS_IDS.map((id) => (
+            {activeClassList.map((id) => (
               <option key={id} value={id}>
                 {getMaterialMeta(id).label}
               </option>
             ))}
           </select>
         </div>
+
+        {/* Automotive Identifier, Grade & Safety Panel */}
+        {scanMode === 'auto' && (
+          <div className="space-y-3 rounded-xl border border-[#D3DBD6] bg-[#F4F7F5]/70 p-3.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#306D52]">
+              Component Identifier &amp; Material Grade
+            </p>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label
+                  htmlFor="asset-id-input"
+                  className="text-xs font-semibold text-[#193B33]"
+                >
+                  DOT Code / Battery QR / OEM Part ID
+                </label>
+                <input
+                  id="asset-id-input"
+                  type="text"
+                  placeholder="e.g., DOT 1U7L 3421 or QR URI"
+                  value={assetIdentifier}
+                  onChange={(e) => setAssetIdentifier(e.target.value)}
+                  className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="id-type-select"
+                  className="text-xs font-semibold text-[#193B33]"
+                >
+                  Identifier Type
+                </label>
+                <select
+                  id="id-type-select"
+                  value={identifierType}
+                  onChange={(e) => setIdentifierType(e.target.value as IdentifierType)}
+                  className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 text-xs font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+                >
+                  {(Object.keys(IDENTIFIER_TYPE_LABELS) as IdentifierType[]).map(
+                    (typeKey) => (
+                      <option key={typeKey} value={typeKey}>
+                        {IDENTIFIER_TYPE_LABELS[typeKey]}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label
+                  htmlFor="alloy-grade-input"
+                  className="text-xs font-semibold text-[#193B33]"
+                >
+                  Alloy / Chemistry / Polymer Grade
+                </label>
+                <input
+                  id="alloy-grade-input"
+                  type="text"
+                  placeholder="e.g., ULAB_12V, AL_CAST, FE_LOW_CU, PP-EPDM"
+                  value={alloyOrGrade}
+                  onChange={(e) => setAlloyOrGrade(e.target.value)}
+                  className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-end">
+                <label className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
+                  <input
+                    type="checkbox"
+                    checked={hazardFlag}
+                    onChange={(e) => setHazardFlag(e.target.checked)}
+                    className="h-4 w-4 accent-rose-600"
+                  />
+                  Cracked / Leaking / Thermal Hazmat
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Zone & Weight Row */}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -595,7 +901,7 @@ export default function ScanPage() {
               htmlFor="zone-select"
               className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
             >
-              Pilot Zone (Zero PII)
+              {scanMode === 'auto' ? 'Garage / Fleet Hub Zone' : 'Pilot Zone (Zero PII)'}
             </label>
             <select
               id="zone-select"
@@ -603,7 +909,7 @@ export default function ScanPage() {
               onChange={(e) => setZoneCode(e.target.value)}
               className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-sm font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
             >
-              {ZONES.map((z) => (
+              {activeZones.map((z) => (
                 <option key={z.id} value={z.id}>
                   {z.label}
                 </option>
@@ -624,7 +930,7 @@ export default function ScanPage() {
                 type="number"
                 step="0.1"
                 min="0"
-                placeholder="e.g., 5.0"
+                placeholder={scanMode === 'auto' ? 'e.g., 14.5' : 'e.g., 5.0'}
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value)}
                 className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-sm font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
@@ -637,62 +943,63 @@ export default function ScanPage() {
           )}
         </div>
 
-        {/* Post-Styrofoam Transition Tags */}
-        {activeMeta.stream === 'DOMESTIC_PLASTIC_PACKAGING' && (
-          <div className="space-y-3 rounded-xl border border-[#E6ECE8] bg-[#F4F7F5]/60 p-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#306D52]">
-              Optional Post-Styrofoam Transition Tags
-            </p>
+        {/* Post-Styrofoam Transition Tags (Household Packaging Only) */}
+        {scanMode === 'household' &&
+          activeMeta.stream === 'DOMESTIC_PLASTIC_PACKAGING' && (
+            <div className="space-y-3 rounded-xl border border-[#E6ECE8] bg-[#F4F7F5]/60 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#306D52]">
+                Optional Post-Styrofoam Transition Tags
+              </p>
 
-            <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-[#193B33]">
-                Packaging Surcharge
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {SURCHARGE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() =>
-                      setSurcharge((cur) => (cur === opt.id ? null : opt.id))
-                    }
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                      surcharge === opt.id
-                        ? 'bg-[#193B33] text-[#AEEDCB]'
-                        : 'bg-white text-[#5C6B65] ring-1 ring-[#D3DBD6] hover:text-[#193B33]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+              <div className="space-y-1.5">
+                <span className="block text-xs font-semibold text-[#193B33]">
+                  Packaging Surcharge
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {SURCHARGE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        setSurcharge((cur) => (cur === opt.id ? null : opt.id))
+                      }
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        surcharge === opt.id
+                          ? 'bg-[#193B33] text-[#AEEDCB]'
+                          : 'bg-white text-[#5C6B65] ring-1 ring-[#D3DBD6] hover:text-[#193B33]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-xs font-semibold text-[#193B33]">
+                  Thermal / Leak Integrity
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {THERMAL_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        setThermal((cur) => (cur === opt.id ? null : opt.id))
+                      }
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        thermal === opt.id
+                          ? 'bg-[#193B33] text-[#AEEDCB]'
+                          : 'bg-white text-[#5C6B65] ring-1 ring-[#D3DBD6] hover:text-[#193B33]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-
-            <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-[#193B33]">
-                Thermal / Leak Integrity
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {THERMAL_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() =>
-                      setThermal((cur) => (cur === opt.id ? null : opt.id))
-                    }
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                      thermal === opt.id
-                        ? 'bg-[#193B33] text-[#AEEDCB]'
-                        : 'bg-white text-[#5C6B65] ring-1 ring-[#D3DBD6] hover:text-[#193B33]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+          )}
 
         {/* Save Action */}
         <button
@@ -706,6 +1013,12 @@ export default function ScanPage() {
               <Loader2 className="h-4 w-4 animate-spin" />
               Saving Verified Scan...
             </>
+          ) : scanMode === 'auto' ? (
+            hazardFlag ? (
+              'Log Hazmat Part for EPA-Licensed Pickup'
+            ) : (
+              'Log Automotive Part & Queue Stream Batch'
+            )
           ) : activeMeta.dispatchable ? (
             'List for Nearby Collectors & Save Label'
           ) : (
@@ -729,7 +1042,7 @@ export default function ScanPage() {
         lastCaptureNote={lastDatasetNote}
       />
 
-      {/* Ceramic / Melamine 2-Second Disambiguation Modal */}
+      {/* Ceramic / Melamine 2-Second Disambiguation Modal (Household Mode) */}
       {showDisambiguation && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-3xl border border-[#D3DBD6] bg-white p-5 shadow-2xl">
@@ -801,7 +1114,71 @@ export default function ScanPage() {
                   Flexible / Squeezable Plastic Tub (#2 HDPE or #5 PP)
                 </p>
                 <p className="mt-0.5 text-[11px] text-[#306D52]">
-                  Recyclable plastic—rinse oil and list for nearby collectors.
+                  Recyclable plastic — rinse oil and list for nearby collectors.
+                </p>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EPA ULAB & EV Battery Safety Disambiguation Modal (Garage & Fleet Mode) */}
+      {showHazardModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-3xl border border-amber-300 bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-amber-700">
+                  EPA Battery &amp; Hazmat Gate
+                </p>
+                <h3 className="mt-0.5 text-lg font-extrabold text-[#193B33]">
+                  Is This Battery Casing Intact?
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHazardModal(false)}
+                className="rounded-lg p-1 text-[#5C6B65] hover:bg-[#F4F7F5]"
+                aria-label="Close safety check"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <p className="mt-2 text-xs leading-relaxed text-[#5C6B65]">
+              Never drain battery acid onto soil or open drains. Confirm the casing condition so EcoCycle routes it safely under Ghana EPA ULAB SOPs:
+            </p>
+
+            <div className="mt-4 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setHazardFlag(true);
+                  setShowHazardModal(false);
+                }}
+                className="w-full rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-left transition hover:bg-rose-100"
+              >
+                <p className="text-xs font-bold text-rose-900">
+                  Cracked, Leaking Acid, Corroded, or Swollen Pack
+                </p>
+                <p className="mt-0.5 text-[11px] text-rose-700">
+                  Flags HAZMAT — place in acid-proof containment tray and dispatch licensed hazmat haulers only.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setHazardFlag(false);
+                  setShowHazardModal(false);
+                }}
+                className="w-full rounded-xl border border-[#306D52]/40 bg-[#AEEDCB]/30 px-4 py-3 text-left transition hover:bg-[#AEEDCB]/50"
+              >
+                <p className="text-xs font-bold text-[#193B33]">
+                  Intact Dry Casing (Terminals Ready to Tape)
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#306D52]">
+                  Keep upright, tape terminals, and batch strictly under AUTO_BATTERY_HAZMAT.
                 </p>
               </button>
             </div>

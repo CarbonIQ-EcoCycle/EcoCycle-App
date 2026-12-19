@@ -38,7 +38,7 @@ export default function PublicVerifyLinkBar({
           <span>Public Zero-PII Verification Link Ready</span>
         </div>
         <span className="rounded-full bg-[#193B33] px-2 py-0.5 text-[10px] font-semibold text-white">
-          {isCbam ? 'Track 2 Â· CBAM' : 'Track 1 Â· Domestic'}
+          {isCbam ? 'Track 2 · CBAM' : 'Track 1 · Domestic'}
         </span>
       </div>
 

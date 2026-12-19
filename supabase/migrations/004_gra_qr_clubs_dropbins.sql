@@ -16,7 +16,7 @@ as $$
     select encode(digest(convert_to(coalesce(input_text, ''), 'UTF8'), 'sha256'), 'hex');
 $$;
 
--- 1. Campus & School Sanitation Clubs (Zero Student PII â€” Pseudonymous Club IDs)
+-- 1. Campus & School Sanitation Clubs (Zero Student PII — Pseudonymous Club IDs)
 create table if not exists public.sanitation_clubs (
     club_code    text primary key,
     club_name    text not null,
@@ -36,7 +36,7 @@ values
 on conflict (club_code) do nothing;
 
 -- 2. Frugal Digital Drop Bins (QR Walk-By + Optional ESP32 Ultrasonic Fill Sensor)
--- Strictly Track 1 (DOMESTIC_PLASTIC_PACKAGING) â€” isolated from EU/UK CBAM metals
+-- Strictly Track 1 (DOMESTIC_PLASTIC_PACKAGING) — isolated from EU/UK CBAM metals
 create table if not exists public.digital_drop_bins (
     bin_code        text primary key,
     zone_code       text not null default 'UG_LEGON',

@@ -92,7 +92,7 @@ function VerifyBatchContent() {
       </div>
 
       <h1 className="mt-2 text-xl font-bold">Batch Chain-of-Custody Record</h1>
-      <p className="mt-1 font-mono text-xs text-[#193B33]/65">{batchUuid || 'â€”'}</p>
+      <p className="mt-1 font-mono text-xs text-[#193B33]/65">{batchUuid || '—'}</p>
 
       {loading && (
         <p className="mt-6 text-sm text-[#193B33]/70">Verifying Stage-2 weighbridge record...</p>
@@ -139,7 +139,7 @@ function VerifyBatchContent() {
               <div className="mt-1 font-bold">
                 {record.hub_verified_at
                   ? new Date(record.hub_verified_at).toISOString().slice(0, 16).replace('T', ' ')
-                  : 'â€”'}
+                  : '—'}
               </div>
             </div>
           </div>

@@ -11,7 +11,7 @@ export default function WalkByPickupPage() {
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-[#306D52]">
-          Track 1 Â· Campus Circularity &amp; Walk-By PET Pickup
+          Track 1 · Campus Circularity &amp; Walk-By PET Pickup
         </p>
         <h1 className="mt-1 text-2xl font-extrabold text-[#193B33]">
           Digital Drop Bins &amp; Sanitation Clubs

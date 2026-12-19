@@ -94,7 +94,7 @@ export default function SanitationClubsPanel({ refreshKey = 0 }: { refreshKey?: 
             <h2 className="text-base font-bold">Campus &amp; School Sanitation Clubs (Zero PII)</h2>
           </div>
           <span className="rounded-full bg-[#AEEDCB]/45 px-2.5 py-0.5 text-[11px] font-semibold text-[#193B33]">
-            Track 1 Â· Voluntary rPET
+            Track 1 · Voluntary rPET
           </span>
         </div>
 

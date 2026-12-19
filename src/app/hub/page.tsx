@@ -13,6 +13,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { getBrowserSupabase } from '@/lib/supabaseClient';
+import PublicVerifyLinkBar from '@/components/PublicVerifyLinkBar';
 
 interface IncomingBatch {
   batch_uuid: string;
@@ -538,6 +539,12 @@ export default function HubPage() {
 
         {/* Right: Incoming & Verified Batches Queue */}
         <div className="lg:col-span-5 space-y-3">
+            {selectedBatch && selectedBatch.status === 'VERIFIED' && (
+              <PublicVerifyLinkBar
+                batchUuid={selectedBatch.batch_uuid}
+                materialStream={selectedBatch.material_stream}
+              />
+            )}
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wide text-[#4A635C]">
               Collector Batches ({batches.length})

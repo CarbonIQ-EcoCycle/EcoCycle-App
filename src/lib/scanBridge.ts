@@ -13,6 +13,10 @@ export interface ScanWasteEventInput {
   dispatchable: boolean;
   surchargeBucket: string | null;
   thermalIntegrity: string | null;
+  ean13Barcode?: string | null;
+  capSeparated?: boolean;
+  accessoryContaminants?: string[];
+  commercialKioskTag?: boolean;
   vehicleVin?: string | null;
   assetIdentifier?: string | null;
   identifierType?: IdentifierType | null;
@@ -26,13 +30,18 @@ export async function saveWasteScanEvent(
 ): Promise<{ localSaved: boolean; cloudSynced: boolean }> {
   const nowIso = new Date().toISOString();
 
+  const mergedMetadata: Record<string, unknown> = {
+    ...(input.assetMetadata ?? {}),
+    ...(input.commercialKioskTag ? { commercialKioskTag: true } : {}),
+  };
+
   const hasAutoFields = Boolean(
     input.vehicleVin ||
       input.assetIdentifier ||
       input.identifierType ||
       input.hazardFlag ||
       input.alloyOrGrade ||
-      (input.assetMetadata && Object.keys(input.assetMetadata).length > 0)
+      Object.keys(mergedMetadata).length > 0
   );
 
   const autoColumns: Record<string, unknown> = hasAutoFields
@@ -42,9 +51,15 @@ export async function saveWasteScanEvent(
         identifier_type: input.identifierType ?? 'VISUAL_ONLY',
         hazard_flag: Boolean(input.hazardFlag),
         alloy_or_grade: input.alloyOrGrade ?? null,
-        asset_metadata: input.assetMetadata ?? {},
+        asset_metadata: mergedMetadata,
       }
     : {};
+
+  const phase3Columns: Record<string, unknown> = {
+    ean13_barcode: input.ean13Barcode?.trim() || null,
+    cap_separated: Boolean(input.capSeparated),
+    accessory_contaminants: input.accessoryContaminants ?? [],
+  };
 
   const snakeRow: Record<string, unknown> = {
     event_uuid: input.eventUuid,
@@ -58,9 +73,10 @@ export async function saveWasteScanEvent(
     thermal_integrity: input.thermalIntegrity,
     i_gate_confirmed: false,
     i_hub_verified: false,
-    synced: false,
+    synced: 0,
     created_at: nowIso,
     ...autoColumns,
+    ...phase3Columns,
   };
 
   let localSaved = false;
@@ -89,25 +105,33 @@ export async function saveWasteScanEvent(
       const { data: sessionData } = await supabase.auth.getSession();
       const userId = sessionData.session?.user?.id ?? null;
 
-      const { error } = await supabase.from('waste_events').upsert(
-        {
-          event_uuid: input.eventUuid,
-          reporter_id: userId,
-          material_class: input.materialClass,
-          material_stream: input.materialStream,
-          zone_code: input.zoneCode,
-          est_weight_kg: input.estWeightKg,
-          dispatchable: input.dispatchable,
-          surcharge_bucket: input.surchargeBucket,
-          thermal_integrity: input.thermalIntegrity,
-          i_gate_confirmed: false,
-          i_hub_verified: false,
-          ...autoColumns,
-        },
-        { onConflict: 'event_uuid' }
-      );
+      const basePayload = {
+        event_uuid: input.eventUuid,
+        reporter_id: userId,
+        material_class: input.materialClass,
+        material_stream: input.materialStream,
+        zone_code: input.zoneCode,
+        est_weight_kg: input.estWeightKg,
+        dispatchable: input.dispatchable,
+        surcharge_bucket: input.surchargeBucket,
+        thermal_integrity: input.thermalIntegrity,
+        i_gate_confirmed: false,
+        i_hub_verified: false,
+        ...autoColumns,
+      };
+
+      const { error } = await supabase
+        .from('waste_events')
+        .upsert({ ...basePayload, ...phase3Columns }, { onConflict: 'event_uuid' });
+
       if (!error) {
         cloudSynced = true;
+      } else {
+        // Fallback if phase3_epr_and_leakage.sql hasn't been executed in Supabase yet
+        const retry = await supabase
+          .from('waste_events')
+          .upsert(basePayload, { onConflict: 'event_uuid' });
+        if (!retry.error) cloudSynced = true;
       }
     } catch {
       cloudSynced = false;

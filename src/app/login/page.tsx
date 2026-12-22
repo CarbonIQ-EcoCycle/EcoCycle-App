@@ -167,8 +167,8 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-lg space-y-5">
       {/* Brand Hero */}
-      <section className="rounded-3xl bg-[#193B33] p-6 text-white shadow-md">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#AEEDCB]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#AEEDCB]">
+      <section className="rounded-3xl bg-[#111317] p-6 text-white shadow-md">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#F59E0B]">
           <ShieldCheck className="h-3.5 w-3.5" />
           Role-Based Access • Supabase RLS
         </span>
@@ -182,14 +182,14 @@ export default function LoginPage() {
 
       {/* Active Session Card */}
       {currentUser && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#306D52]/40 bg-[#AEEDCB]/25 p-4">
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D97706]/40 bg-[#F59E0B]/25 p-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#193B33] text-[#AEEDCB]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#111317] text-[#F59E0B]">
               <UserCheck className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-bold text-[#193B33]">{currentUser.email}</p>
-              <p className="text-[11px] font-semibold text-[#306D52]">
+              <p className="text-xs font-bold text-[#111317]">{currentUser.email}</p>
+              <p className="text-[11px] font-semibold text-[#D97706]">
                 {currentUser.role.replaceAll('_', ' ')} • {currentUser.zone}
               </p>
             </div>
@@ -197,7 +197,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 text-xs font-bold text-[#193B33] hover:bg-[#F4F7F5]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6D3CD] bg-white px-3 py-2 text-xs font-bold text-[#111317] hover:bg-[#F7F6F2]"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -206,8 +206,8 @@ export default function LoginPage() {
       )}
 
       {/* Auth Form Card */}
-      <section className="rounded-2xl border border-[#D3DBD6] bg-white p-5 shadow-sm">
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F4F7F5] p-1">
+      <section className="rounded-2xl border border-[#D6D3CD] bg-white p-5 shadow-sm">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F7F6F2] p-1">
           <button
             type="button"
             onClick={() => {
@@ -216,8 +216,8 @@ export default function LoginPage() {
             }}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
               mode === 'signin'
-                ? 'bg-[#193B33] text-white shadow-xs'
-                : 'text-[#5C6B65] hover:text-[#193B33]'
+                ? 'bg-[#111317] text-white shadow-xs'
+                : 'text-[#57534E] hover:text-[#111317]'
             }`}
           >
             <LogIn className="h-3.5 w-3.5" />
@@ -231,8 +231,8 @@ export default function LoginPage() {
             }}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
               mode === 'signup'
-                ? 'bg-[#193B33] text-white shadow-xs'
-                : 'text-[#5C6B65] hover:text-[#193B33]'
+                ? 'bg-[#111317] text-white shadow-xs'
+                : 'text-[#57534E] hover:text-[#111317]'
             }`}
           >
             <UserPlus className="h-3.5 w-3.5" />
@@ -244,7 +244,7 @@ export default function LoginPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="auth-email"
-              className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
+              className="text-xs font-bold uppercase tracking-wider text-[#57534E]"
             >
               Email Address
             </label>
@@ -255,14 +255,14 @@ export default function LoginPage() {
               placeholder="operator@ecocycle.gh"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3.5 py-2.5 text-sm font-medium text-[#193B33] focus:border-[#306D52] focus:outline-none"
+              className="w-full rounded-xl border border-[#D6D3CD] bg-white px-3.5 py-2.5 text-sm font-medium text-[#111317] focus:border-[#D97706] focus:outline-none"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="auth-password"
-              className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
+              className="text-xs font-bold uppercase tracking-wider text-[#57534E]"
             >
               Password
             </label>
@@ -274,14 +274,14 @@ export default function LoginPage() {
               placeholder="Minimum 6 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3.5 py-2.5 text-sm font-medium text-[#193B33] focus:border-[#306D52] focus:outline-none"
+              className="w-full rounded-xl border border-[#D6D3CD] bg-white px-3.5 py-2.5 text-sm font-medium text-[#111317] focus:border-[#D97706] focus:outline-none"
             />
           </div>
 
           {mode === 'signup' && (
             <>
               <div className="space-y-2">
-                <span className="block text-xs font-bold uppercase tracking-wider text-[#5C6B65]">
+                <span className="block text-xs font-bold uppercase tracking-wider text-[#57534E]">
                   Select Database Role
                 </span>
                 <div className="grid gap-2">
@@ -292,12 +292,12 @@ export default function LoginPage() {
                       onClick={() => setRole(item.id)}
                       className={`rounded-xl border px-3.5 py-2.5 text-left transition ${
                         role === item.id
-                          ? 'border-[#306D52] bg-[#AEEDCB]/30'
-                          : 'border-[#D3DBD6] bg-[#F4F7F5]/60 hover:border-[#306D52]'
+                          ? 'border-[#D97706] bg-[#F59E0B]/30'
+                          : 'border-[#D6D3CD] bg-[#F7F6F2]/60 hover:border-[#D97706]'
                       }`}
                     >
-                      <p className="text-xs font-bold text-[#193B33]">{item.label}</p>
-                      <p className="mt-0.5 text-[11px] text-[#5C6B65]">{item.desc}</p>
+                      <p className="text-xs font-bold text-[#111317]">{item.label}</p>
+                      <p className="mt-0.5 text-[11px] text-[#57534E]">{item.desc}</p>
                     </button>
                   ))}
                 </div>
@@ -306,7 +306,7 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="auth-zone"
-                  className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
+                  className="text-xs font-bold uppercase tracking-wider text-[#57534E]"
                 >
                   Assigned Pilot Zone
                 </label>
@@ -314,7 +314,7 @@ export default function LoginPage() {
                   id="auth-zone"
                   value={zoneCode}
                   onChange={(e) => setZoneCode(e.target.value)}
-                  className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+                  className="w-full rounded-xl border border-[#D6D3CD] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#111317] focus:border-[#D97706] focus:outline-none"
                 >
                   {ZONES.map((z) => (
                     <option key={z} value={z}>
@@ -334,8 +334,8 @@ export default function LoginPage() {
           )}
 
           {successMsg && (
-            <div className="flex items-start gap-2 rounded-xl border border-[#306D52]/30 bg-[#AEEDCB]/30 p-3 text-xs font-semibold text-[#193B33]">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#306D52]" />
+            <div className="flex items-start gap-2 rounded-xl border border-[#D97706]/30 bg-[#F59E0B]/30 p-3 text-xs font-semibold text-[#111317]">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
               <span>{successMsg}</span>
             </div>
           )}
@@ -343,7 +343,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#306D52] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#193B33] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D97706] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#27272A] disabled:opacity-60"
           >
             {loading ? (
               <>

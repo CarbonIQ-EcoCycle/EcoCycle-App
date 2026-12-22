@@ -256,9 +256,9 @@ export default function HubPage() {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <section className="rounded-2xl bg-[#193B33] text-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="rounded-2xl bg-[#111317] text-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#306D52] px-2.5 py-0.5 text-[11px] font-semibold text-[#AEEDCB]">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D97706] px-2.5 py-0.5 text-[11px] font-semibold text-[#F59E0B]">
             <Scale className="h-3.5 w-3.5" />
             Stage-2 Hub Weighbridge Lock (&plusmn;15% Tolerance)
           </div>
@@ -280,7 +280,7 @@ export default function HubPage() {
           {!userEmail && (
             <Link
               href="/login"
-              className="rounded-xl bg-[#AEEDCB] text-[#193B33] px-3.5 py-2 text-xs font-bold"
+              className="rounded-xl bg-[#F59E0B] text-[#111317] px-3.5 py-2 text-xs font-bold"
             >
               Hub Operator Sign In
             </Link>
@@ -306,29 +306,29 @@ export default function HubPage() {
             className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-4 shadow-xs"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#306D52]" />
+              <h2 className="text-sm font-bold text-[#111317] flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#D97706]" />
                 1. Lock Weighbridge Mass Balance
               </h2>
               {selectedBatch && (
-                <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#EEF6F2] text-[#193B33]">
+                <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#EEF6F2] text-[#111317]">
                   {selectedBatch.material_stream}
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <label className="sm:col-span-2 block text-xs font-semibold text-[#132A24]">
+              <label className="sm:col-span-2 block text-xs font-semibold text-[#181B22]">
                 Batch UUID (click a row on right or paste)
                 <input
                   value={batchUuid}
                   onChange={(e) => setBatchUuid(e.target.value)}
                   placeholder="xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
-                  className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 font-mono text-xs"
+                  className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 font-mono text-xs"
                 />
               </label>
 
-              <label className="block text-xs font-semibold text-[#132A24]">
+              <label className="block text-xs font-semibold text-[#181B22]">
                 Weighbridge Gross (kg)
                 <input
                   type="number"
@@ -337,7 +337,7 @@ export default function HubPage() {
                   value={verifiedKg}
                   onChange={(e) => setVerifiedKg(e.target.value)}
                   placeholder="10.50"
-                  className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 font-mono text-xs"
+                  className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 font-mono text-xs"
                 />
               </label>
             </div>
@@ -345,7 +345,7 @@ export default function HubPage() {
             <button
               type="submit"
               disabled={verifying}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#306D52] hover:bg-[#245540] text-white py-2.5 text-xs font-bold disabled:opacity-60 transition"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#D97706] hover:bg-[#245540] text-white py-2.5 text-xs font-bold disabled:opacity-60 transition"
             >
               {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scale className="h-4 w-4" />}
               {verifying ? 'Verifying weight...' : 'Lock Weighbridge Verification'}
@@ -367,9 +367,9 @@ export default function HubPage() {
 
           {/* 2. CBAM Pre-Audit Provenance Form (Strict Metal-Only Guardrail) */}
           {selectedBatch && selectedBatch.material_stream !== 'CBAM_SCRAP_METAL' && (
-            <div className="rounded-2xl border border-[#D6E3DC] bg-[#EEF6F2] p-4 text-xs text-[#193B33] space-y-1">
+            <div className="rounded-2xl border border-[#D6E3DC] bg-[#EEF6F2] p-4 text-xs text-[#111317] space-y-1">
               <div className="font-bold flex items-center gap-1.5">
-                <Lock className="h-4 w-4 text-[#306D52]" />
+                <Lock className="h-4 w-4 text-[#D97706]" />
                 Domestic Recycling Stream
               </div>
               <p className="text-[#4A635C]">
@@ -408,7 +408,7 @@ export default function HubPage() {
                       setMetalCategory(val);
                       setCnCode(val === 'aluminium_scrap' ? '7601' : '7207');
                     }}
-                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs"
                   >
                     <option value="aluminium_scrap">Aluminium Scrap (Secondary Smelt)</option>
                     <option value="ferrous_iron_steel_scrap">Ferrous Iron / Steel Scrap</option>
@@ -420,7 +420,7 @@ export default function HubPage() {
                   <select
                     value={scrapOrigin}
                     onChange={(e) => setScrapOrigin(e.target.value as 'post_consumer' | 'pre_consumer_industrial')}
-                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs"
                   >
                     <option value="post_consumer">Post-Consumer Scrap</option>
                     <option value="pre_consumer_industrial">Pre-Consumer / Industrial Scrap</option>
@@ -434,7 +434,7 @@ export default function HubPage() {
                   <select
                     value={cnCode}
                     onChange={(e) => setCnCode(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs font-mono"
                   >
                     {CN_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -450,7 +450,7 @@ export default function HubPage() {
                     value={ticketRef}
                     onChange={(e) => setTicketRef(e.target.value)}
                     placeholder="e.g. WB-ACC-2026-0041"
-                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs font-mono"
                   />
                 </label>
               </div>
@@ -462,7 +462,7 @@ export default function HubPage() {
                     value={facilityName}
                     onChange={(e) => setFacilityName(e.target.value)}
                     placeholder="e.g. Tema Secondary Aluminium Yard"
-                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs"
                   />
                 </label>
 
@@ -472,7 +472,7 @@ export default function HubPage() {
                     maxLength={2}
                     value={facilityCountry}
                     onChange={(e) => setFacilityCountry(e.target.value.toUpperCase())}
-                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono uppercase"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs font-mono uppercase"
                   />
                 </label>
               </div>
@@ -487,7 +487,7 @@ export default function HubPage() {
                     max="50"
                     value={impurityPct}
                     onChange={(e) => setImpurityPct(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs font-mono"
                   />
                 </label>
 
@@ -497,7 +497,7 @@ export default function HubPage() {
                     type="date"
                     value={calDate}
                     onChange={(e) => setCalDate(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F4F7F5] px-3 py-2 text-xs font-mono"
+                    className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs font-mono"
                   />
                 </label>
               </div>
@@ -549,7 +549,7 @@ export default function HubPage() {
             <h2 className="text-xs font-bold uppercase tracking-wide text-[#4A635C]">
               Collector Batches ({batches.length})
             </h2>
-            <Link href="/dashboard" className="text-xs font-bold text-[#306D52] hover:underline">
+            <Link href="/dashboard" className="text-xs font-bold text-[#D97706] hover:underline">
               View Impact &amp; CBAM Ledger &rarr;
             </Link>
           </div>
@@ -560,7 +560,7 @@ export default function HubPage() {
             </div>
           ) : batches.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#D6E3DC] bg-white p-6 text-center space-y-2">
-              <p className="text-sm font-bold text-[#193B33]">No batches queued yet</p>
+              <p className="text-sm font-bold text-[#111317]">No batches queued yet</p>
               <p className="text-xs text-[#4A635C]">
                 Sealed manifests from <Link href="/collector" className="underline font-semibold">/collector</Link> appear here for weighbridge verification.
               </p>
@@ -578,12 +578,12 @@ export default function HubPage() {
                     onClick={() => selectBatch(b)}
                     className={`w-full text-left rounded-2xl border p-3.5 transition space-y-1.5 ${
                       isSelected
-                        ? 'border-[#306D52] bg-[#EEF6F2] ring-1 ring-[#306D52]'
-                        : 'border-[#D6E3DC] bg-white hover:border-[#306D52]/50'
+                        ? 'border-[#D97706] bg-[#EEF6F2] ring-1 ring-[#D97706]'
+                        : 'border-[#D6E3DC] bg-white hover:border-[#D97706]/50'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-[#193B33]">
+                      <span className="font-mono text-xs font-bold text-[#111317]">
                         #{b.batch_uuid.slice(0, 8)}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -608,7 +608,7 @@ export default function HubPage() {
 
                     <div className="text-xs text-[#4A635C] flex items-center justify-between">
                       <span>{b.zone_code} &middot; {b.material_stream.replace(/_/g, ' ')}</span>
-                      <span className="font-mono font-semibold text-[#132A24]">
+                      <span className="font-mono font-semibold text-[#181B22]">
                         Est {Number(b.est_total_weight_kg).toFixed(1)} kg
                         {b.verified_batch_kg !== null ? ` / Ver ${Number(b.verified_batch_kg).toFixed(1)} kg` : ''}
                       </span>

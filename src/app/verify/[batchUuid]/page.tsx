@@ -85,17 +85,17 @@ function VerifyBatchContent() {
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-[#193B33]/15 bg-white p-6 shadow-sm">
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#306D52]">
+    <div className="mt-4 rounded-2xl border border-[#111317]/15 bg-white p-6 shadow-sm">
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#D97706]">
         <ShieldCheck className="h-4 w-4" />
         <span>EcoCycle Public Zero-PII Verification Ledger</span>
       </div>
 
       <h1 className="mt-2 text-xl font-bold">Batch Chain-of-Custody Record</h1>
-      <p className="mt-1 font-mono text-xs text-[#193B33]/65">{batchUuid || '—'}</p>
+      <p className="mt-1 font-mono text-xs text-[#111317]/65">{batchUuid || '—'}</p>
 
       {loading && (
-        <p className="mt-6 text-sm text-[#193B33]/70">Verifying Stage-2 weighbridge record...</p>
+        <p className="mt-6 text-sm text-[#111317]/70">Verifying Stage-2 weighbridge record...</p>
       )}
 
       {!loading && errorMsg && (
@@ -107,7 +107,7 @@ function VerifyBatchContent() {
 
       {!loading && record && (
         <div className="mt-6 space-y-4">
-          <div className="inline-flex rounded-full bg-[#193B33] px-3 py-1 text-xs font-semibold text-white">
+          <div className="inline-flex rounded-full bg-[#111317] px-3 py-1 text-xs font-semibold text-white">
             {record.regulatory_track === 'TRACK_2_CBAM_PRE_AUDIT_METAL'
               ? 'Track 2: EU/UK CBAM Secondary Scrap Metal (Pre-Audit)'
               : 'Track 1: Domestic Circular / Voluntary rPET (Non-CBAM)'}
@@ -115,27 +115,27 @@ function VerifyBatchContent() {
 
           <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
             <div className="rounded-xl bg-[#F7FAF8] p-3">
-              <div className="text-[#193B33]/60">Status</div>
-              <div className="mt-1 font-bold text-[#306D52]">{record.status}</div>
+              <div className="text-[#111317]/60">Status</div>
+              <div className="mt-1 font-bold text-[#D97706]">{record.status}</div>
             </div>
             <div className="rounded-xl bg-[#F7FAF8] p-3">
-              <div className="text-[#193B33]/60">Zone</div>
+              <div className="text-[#111317]/60">Zone</div>
               <div className="mt-1 font-bold">{record.zone_code}</div>
             </div>
             <div className="rounded-xl bg-[#F7FAF8] p-3">
-              <div className="text-[#193B33]/60">Verified Mass</div>
+              <div className="text-[#111317]/60">Verified Mass</div>
               <div className="mt-1 font-bold">{record.verified_batch_kg} kg</div>
             </div>
             <div className="rounded-xl bg-[#F7FAF8] p-3">
-              <div className="text-[#193B33]/60">Est. Manifest Mass</div>
+              <div className="text-[#111317]/60">Est. Manifest Mass</div>
               <div className="mt-1 font-bold">{record.est_total_weight_kg} kg</div>
             </div>
             <div className="rounded-xl bg-[#F7FAF8] p-3">
-              <div className="text-[#193B33]/60">Mass Variance</div>
+              <div className="text-[#111317]/60">Mass Variance</div>
               <div className="mt-1 font-bold">{record.discrepancy_pct}% (&le; 15%)</div>
             </div>
             <div className="rounded-xl bg-[#F7FAF8] p-3">
-              <div className="text-[#193B33]/60">Locked (UTC)</div>
+              <div className="text-[#111317]/60">Locked (UTC)</div>
               <div className="mt-1 font-bold">
                 {record.hub_verified_at
                   ? new Date(record.hub_verified_at).toISOString().slice(0, 16).replace('T', ' ')
@@ -144,8 +144,8 @@ function VerifyBatchContent() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#193B33]/15 bg-[#F7FAF8] p-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-[#193B33]/65">
+          <div className="rounded-xl border border-[#111317]/15 bg-[#F7FAF8] p-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[#111317]/65">
               Tamper-Evident SHA-256 Batch Digest
             </div>
             <p className="mt-1 break-all font-mono text-xs">{record.batch_digest_sha256}</p>
@@ -155,12 +155,12 @@ function VerifyBatchContent() {
             <button
               type="button"
               onClick={downloadDppJson}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#193B33] px-4 py-2 text-xs font-semibold text-white hover:bg-[#306D52]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#111317] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D97706]"
             >
               <Download className="h-4 w-4" />
               Export Pre-Audit DPP JSON
             </button>
-            <span className="text-[11px] text-[#193B33]/60">
+            <span className="text-[11px] text-[#111317]/60">
               Zero personal PII exposed (Ghana Act 843 compliant).
             </span>
           </div>
@@ -172,17 +172,17 @@ function VerifyBatchContent() {
 
 export default function VerifyBatchPage() {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 text-[#193B33]">
+    <main className="mx-auto max-w-2xl px-4 py-8 text-[#111317]">
       <Link
         href="/dashboard"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#306D52] hover:underline"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97706] hover:underline"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Back to EcoCycle Dashboard
       </Link>
 
       <Suspense
         fallback={
-          <div className="mt-4 rounded-2xl border border-[#193B33]/15 bg-white p-6 text-sm text-[#193B33]/70 shadow-sm">
+          <div className="mt-4 rounded-2xl border border-[#111317]/15 bg-white p-6 text-sm text-[#111317]/70 shadow-sm">
             Loading public batch verification ledger...
           </div>
         }

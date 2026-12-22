@@ -15,6 +15,7 @@ export type IdentifierType =
   | 'DOT_TYRE_CODE'
   | 'OEM_DATAMATRIX'
   | 'VIN_BARCODE'
+  | 'GS1_603_EAN13'
   | 'VISUAL_ONLY';
 
 export type MaterialClassId =
@@ -22,6 +23,8 @@ export type MaterialClassId =
   | 'RIGID_PP_PET'
   | 'LINED_PAPER_CARTON'
   | 'UNLINED_AGRI_FIBER'
+  | 'NATURAL_LEAF_LINER'
+  | 'COCONUT_HUSK_BRIQUETTE'
   | 'ALUMINIUM_FOIL_TRAY'
   | 'THIN_LDPE_BAG'
   | 'REUSABLE_CONTAINER'
@@ -82,6 +85,24 @@ export const MATERIALS: Record<MaterialClassId, MaterialSpec> = {
     stream: 'DOMESTIC_PLASTIC_PACKAGING',
     dispatchable: false,
     prepGuidance: 'Compostable only if genuinely unlined and melamine-free.',
+    category: 'household',
+  },
+  NATURAL_LEAF_LINER: {
+    id: 'NATURAL_LEAF_LINER',
+    displayName: 'Natural Plantain / Waakye Leaf Liner',
+    stream: 'ORGANIC_BSF',
+    dispatchable: false,
+    prepGuidance:
+      'Indigenous circular liner (e.g. inside clay asanka). Pull out plastic spoons, wrappers & sauce tubs before BSF composting.',
+    category: 'household',
+  },
+  COCONUT_HUSK_BRIQUETTE: {
+    id: 'COCONUT_HUSK_BRIQUETTE',
+    displayName: 'Dry Coconut Husk / Shell (Briquette Feed)',
+    stream: 'ORGANIC_BSF',
+    dispatchable: true,
+    prepGuidance:
+      'Keep dry and plastic-free; routes to Old Fadama briquette presses & CarbonIQ Edge commercial grill MRV.',
     category: 'household',
   },
   ALUMINIUM_FOIL_TRAY: {

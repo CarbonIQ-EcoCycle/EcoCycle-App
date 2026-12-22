@@ -14,6 +14,7 @@ const VALID_IDENTIFIER_TYPES: IdentifierType[] = [
   'DOT_TYRE_CODE',
   'OEM_DATAMATRIX',
   'VIN_BARCODE',
+  'GS1_603_EAN13',
   'VISUAL_ONLY',
 ];
 
@@ -52,7 +53,7 @@ function extractJsonPayload(rawText: string): Record<string, unknown> {
 
 function buildHouseholdPrompt(): string {
   return `You are a waste & packaging classification specialist operating in Accra, Ghana and EU CBAM scrap verification.
-Classify the primary item in this photo into EXACTLY ONE of these 11 enum IDs:
+Classify the primary item in this photo into EXACTLY ONE of these 13 enum IDs:
 ${HOUSEHOLD_CLASSES.join(', ')}
 
 Rules:
@@ -60,6 +61,8 @@ Rules:
 - RIGID_PP_PET: clear, translucent, or flexible polypropylene/PET/HDPE takeaway tub, drink bottle, or plastic food container.
 - LINED_PAPER_CARTON: paperboard food box/cup with glossy wax or thin plastic moisture barrier.
 - UNLINED_AGRI_FIBER: matte fibrous bagasse, sugarcane pulp, or plain unlined plant fiber container.
+- NATURAL_LEAF_LINER: fresh plantain or waakye leaf lining a meal or clay asanka bowl.
+- COCONUT_HUSK_BRIQUETTE: dry coconut husks, shells, or pressed biomass briquette feedstock.
 - ALUMINIUM_FOIL_TRAY: disposable foil takeaway pan or bundled clean foil.
 - THIN_LDPE_BAG: thin polythene ("rubber") takeaway bag or sachet water film.
 - REUSABLE_CONTAINER: intact reusable bowl, mug, tiffin, stainless steel, glass, glazed/unglazed ceramic, porcelain, or intact melamine tableware.
@@ -70,7 +73,7 @@ Set "isGlossyOrAmbiguousBowl": true if the item is a rigid, glossy, opaque bowl,
 
 Return ONLY valid JSON with keys:
 {
-  "predictedClass": "<ONE_OF_THE_11_IDS>",
+  "predictedClass": "<ONE_OF_THE_13_IDS>",
   "confidence": 0.0,
   "isGlossyOrAmbiguousBowl": false,
   "reasoning": "<one concise sentence naming the detected material, e.g. ceramic, melamine, PET, etc.>"

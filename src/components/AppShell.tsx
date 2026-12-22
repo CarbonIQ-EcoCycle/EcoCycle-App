@@ -13,6 +13,7 @@ import {
   LogIn,
   Wifi,
   WifiOff,
+  Activity,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -26,24 +27,13 @@ const NAV_ITEMS = [
 
 function EcoCycleLogoMark() {
   return (
-    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#AEEDCB] text-[#193B33] shadow-sm ring-1 ring-white/20">
+    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D97706] text-[#111317] shadow-sm ring-1 ring-white/15">
       <svg viewBox="0 0 28 28" className="h-5 w-5" fill="none" aria-hidden="true">
-        <circle cx="14" cy="14" r="9.5" stroke="#193B33" strokeWidth="2.1" strokeDasharray="44 14" />
-        <path d="M19.5 6.8L22.6 9.5L18.8 11.4" stroke="#193B33" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M14 19.5C14 14.4 17.2 11.2 21 10.8C20.5 15.2 17.8 18.8 14 19.5Z" fill="#306D52" />
-        <path d="M10.5 14.5H17.5" stroke="#193B33" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="14" cy="14" r="9.5" stroke="#111317" strokeWidth="2.3" strokeDasharray="44 14" />
+        <path d="M19.5 6.8L22.6 9.5L18.8 11.4" stroke="#111317" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="10.5" y="10.5" width="7" height="7" rx="1.5" stroke="#111317" strokeWidth="2" />
       </svg>
     </span>
-  );
-}
-
-function CarbonIqSwitchMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" aria-hidden="true">
-      <path d="M4.5 13.5H19.5C19.5 17.4 16.3 19.8 12 19.8C7.7 19.8 4.5 17.4 4.5 13.5Z" fill="#FAF6EF" />
-      <path d="M7.5 16H16.5" stroke="#A64226" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M12 12.2C12 8.2 14.6 5.6 18.5 5.2C18 8.8 15.6 11.5 12 12.2Z" fill="#AEEDCB" />
-    </svg>
   );
 }
 
@@ -64,17 +54,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F7F5] text-[#132A24]">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#193B33] text-white shadow-sm">
+    <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#111317]">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#111317] text-white shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <EcoCycleLogoMark />
             <div className="leading-tight">
-              <span className="block text-base font-bold tracking-tight">
-                EcoCycle
-              </span>
-              <span className="block text-[10px] font-medium uppercase tracking-widest text-[#AEEDCB]">
-                Field OS &middot; CBAM
+              <span className="block text-base font-extrabold tracking-tight">EcoCycle</span>
+              <span className="block font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-400">
+                Field OS &middot; EPR &amp; CBAM
               </span>
             </div>
           </Link>
@@ -86,10 +74,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition ${
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap transition ${
                     active
-                      ? 'bg-[#306D52] text-white shadow-inner'
-                      : 'text-white/80 hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#D97706] text-[#111317]'
+                      : 'text-stone-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -101,43 +89,44 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2 shrink-0">
             <a
+              href="https://carboniq-edge.vercel.app"
+              target="_blank"
+              rel="noreferrer"
+              title="Open CarbonIQ Edge (Smoke, Cooling & HX711 Scale Console)"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1 text-[11px] font-bold text-stone-200 hover:border-amber-400 hover:text-white transition"
+            >
+              <Activity className="h-3.5 w-3.5 text-amber-400" />
+              <span>Edge</span>
+            </a>
+
+            <a
               href="https://carbon-iq-app.vercel.app"
               target="_blank"
               rel="noreferrer"
-              title="Switch to CarbonIQ (Accra V2V Green Supply & Craftware)"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#A64226] hover:bg-[#8E361E] border border-[#F0B8A4]/50 pl-2 pr-3 py-1 text-[11px] font-bold text-[#FAF6EF] whitespace-nowrap transition shadow-xs"
+              title="Switch to CarbonIQ (Accra V2V Supply, Briquettes & Craftware)"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#A64226] hover:bg-[#8E361E] border border-orange-300/30 px-2.5 py-1 text-[11px] font-bold text-white whitespace-nowrap transition"
             >
-              <CarbonIqSwitchMark />
               <span>CarbonIQ</span>
               <span aria-hidden="true">&rarr;</span>
             </a>
 
             <span
-              className={`hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+              className={`hidden sm:inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[11px] font-bold ${
                 isOnline
-                  ? 'bg-[#306D52]/80 text-[#AEEDCB]'
-                  : 'bg-amber-500/20 text-amber-200'
+                  ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
+                  : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
               }`}
             >
-              {isOnline ? (
-                <>
-                  <Wifi className="h-3 w-3" />
-                  Live
-                </>
-              ) : (
-                <>
-                  <WifiOff className="h-3 w-3" />
-                  Offline
-                </>
-              )}
+              {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+              {isOnline ? 'LIVE' : 'OFFLINE'}
             </span>
 
             <Link
               href="/login"
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
                 pathname === '/login'
-                  ? 'border-[#AEEDCB] bg-[#AEEDCB] text-[#193B33]'
-                  : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                  ? 'border-amber-400 bg-amber-400 text-[#111317]'
+                  : 'border-stone-700 bg-stone-900 text-white hover:border-stone-500'
               }`}
             >
               <LogIn className="h-3.5 w-3.5" />
@@ -151,7 +140,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#D3DBD6] bg-white/95 backdrop-blur-md md:hidden pb-safe">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#D6D3CD] bg-[#FFFFFF]/95 backdrop-blur-md md:hidden pb-safe">
         <div className="mx-auto grid max-w-md grid-cols-6 px-1 pt-2">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
@@ -159,15 +148,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={href}
                 href={href}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition ${
-                  active
-                    ? 'text-[#193B33]'
-                    : 'text-[#5C6B65] hover:text-[#306D52]'
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-bold transition ${
+                  active ? 'text-[#111317]' : 'text-[#57534E] hover:text-[#111317]'
                 }`}
               >
                 <span
-                  className={`flex h-7 w-9 items-center justify-center rounded-full transition ${
-                    active ? 'bg-[#AEEDCB] text-[#193B33]' : 'bg-transparent'
+                  className={`flex h-7 w-9 items-center justify-center rounded-lg transition ${
+                    active ? 'bg-[#111317] text-amber-400' : 'bg-transparent'
                   }`}
                 >
                   <Icon className="h-4 w-4" />

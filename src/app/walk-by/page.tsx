@@ -10,13 +10,13 @@ export default function WalkByPickupPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#306D52]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
           Track 1 · Campus Circularity &amp; Walk-By PET Pickup
         </p>
-        <h1 className="mt-1 text-2xl font-extrabold text-[#193B33]">
+        <h1 className="mt-1 text-2xl font-extrabold text-[#111317]">
           Digital Drop Bins &amp; Sanitation Clubs
         </h1>
-        <p className="mt-1 text-sm text-[#193B33]/75">
+        <p className="mt-1 text-sm text-[#111317]/75">
           Scan any PET drink bottle&apos;s GRA Excise Tax Stamp while walking to log a verified,
           anti-duplicate drop for your UG Legon or Accra sanitation club.
         </p>

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#193B33',
+  themeColor: '#111317',
   width: 'device-width',
   initialScale: 1,
 };
@@ -30,7 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={jakarta.variable}>
       <body className="font-sans antialiased">
-        <Suspense fallback={<div className="min-h-screen bg-[#F4F7F5]" />}>
+        <Suspense fallback={<div className="min-h-screen bg-[#F7F6F2]" />}>
           <AppShell>{children}</AppShell>
         </Suspense>
       </body>

@@ -34,6 +34,8 @@ import {
 import { saveWasteScanEvent } from '@/lib/scanBridge';
 import DatasetFlywheelCard from '@/components/DatasetFlywheelCard';
 import GraStampQrGate from '@/components/GraStampQrGate';
+import FieldAuditAddons from '@/components/FieldAuditAddons';
+import { lookupGhanaSku, type AccessoryContaminant } from '@/lib/ghanaSkuRegistry';
 
 interface MaterialMeta {
   label: string;
@@ -47,6 +49,8 @@ const HOUSEHOLD_ZONES = [
   { id: 'MADINA', label: 'Madina' },
   { id: 'EAST_LEGON', label: 'East Legon' },
   { id: 'OSU', label: 'Osu' },
+  { id: 'OLD_FADAMA_CORRIDOR', label: 'Old Fadama / Briquette Hub' },
+  { id: 'OSU_NIGHT_GRILL', label: 'Osu / Night Grill Strip' },
   { id: 'ACCRA_CENTRAL', label: 'Accra Central' },
 ];
 
@@ -75,6 +79,7 @@ const IDENTIFIER_TYPE_LABELS: Record<IdentifierType, string> = {
   DOT_TYRE_CODE: 'DOT / TIN Sidewall Code',
   OEM_DATAMATRIX: 'OEM 2D DataMatrix / Part ID',
   VIN_BARCODE: '17-Char Vehicle VIN',
+  GS1_603_EAN13: 'GS1 Ghana 603 EAN-13 Barcode',
   VISUAL_ONLY: 'Visual / Unmarked Part',
 };
 
@@ -112,7 +117,12 @@ function streamBadgeStyle(stream: string): { label: string; className: string } 
     case 'CBAM_SCRAP_METAL':
       return {
         label: 'EU CBAM Scrap Metal',
-        className: 'bg-[#193B33] text-[#AEEDCB]',
+        className: 'bg-[#1D4ED8] text-white',
+      };
+    case 'ORGANIC_BSF':
+      return {
+        label: 'Organic BSF / Briquette',
+        className: 'bg-amber-100 text-amber-900 border border-amber-300',
       };
     case 'AUTO_BATTERY_HAZMAT':
       return {
@@ -122,22 +132,22 @@ function streamBadgeStyle(stream: string): { label: string; className: string } 
     case 'AUTO_TYRE_RUBBER':
       return {
         label: 'End-of-Life Tyre',
-        className: 'bg-slate-800 text-slate-100',
+        className: 'bg-stone-900 text-stone-100',
       };
     case 'AUTO_POLYMER_SCRAP':
       return {
         label: 'Auto Polymer Regrind',
-        className: 'bg-teal-100 text-teal-900',
+        className: 'bg-stone-200 text-stone-900',
       };
     case 'NON_RECYCLABLE_RESIDUAL':
       return {
         label: 'Blocked Residual',
-        className: 'bg-rose-100 text-rose-800',
+        className: 'bg-red-100 text-red-900',
       };
     default:
       return {
         label: 'Domestic Packaging',
-        className: 'bg-[#AEEDCB]/50 text-[#193B33]',
+        className: 'bg-[#F59E0B]/50 text-[#111317]',
       };
   }
 }
@@ -214,6 +224,10 @@ export default function ScanPage() {
   const [weightKg, setWeightKg] = useState('');
   const [surcharge, setSurcharge] = useState<string | null>(null);
   const [thermal, setThermal] = useState<string | null>(null);
+  const [ean13Barcode, setEan13Barcode] = useState('');
+  const [capSeparated, setCapSeparated] = useState(false);
+  const [accessories, setAccessories] = useState<AccessoryContaminant[]>([]);
+  const [commercialKiosk, setCommercialKiosk] = useState(false);
 
   // Automotive / Garage & Fleet session state
   const [vehicleVin, setVehicleVin] = useState('');
@@ -270,8 +284,34 @@ export default function ScanPage() {
     try {
       let decodedCode: string | null = assetIdentifier.trim() || null;
 
+      const localHit = await detectLocalBarcode(file);
+      if (scanMode === 'household' && localHit) {
+        const sku = lookupGhanaSku(localHit.rawValue);
+        if (sku.isGs1Ghana) {
+          setEan13Barcode(sku.clean);
+          setSelectedClass('RIGID_PP_PET');
+          setLocalBarcodeNote(
+            sku.record
+              ? `O(1) GS1 603 Match: ${sku.record.brandName} (${sku.record.oldFadamaGrade}) - Vision API skipped!`
+              : `GS1 Ghana 603 barcode read offline: ${sku.clean}`
+          );
+          if (sku.record) {
+            setWeightKg(String(sku.record.estDryWeightKg));
+            const thumbFast = await createTrainingThumbnail(file, 512, 0.8);
+            setPreviewUrl(thumbFast);
+            setThumbnailBase64(thumbFast);
+            setPrediction({
+              predictedClass: 'RIGID_PP_PET',
+              confidence: 0.99,
+              modelUsed: 'Offline GS1-603 Registry O(1)',
+              isGlossyOrAmbiguousBowl: false,
+              reasoning: sku.record.prepInstruction,
+            });
+            return;
+          }
+        }
+      }
       if (scanMode === 'auto') {
-        const localHit = await detectLocalBarcode(file);
         if (localHit) {
           decodedCode = localHit.rawValue;
           setAssetIdentifier(localHit.rawValue);
@@ -394,6 +434,10 @@ export default function ScanPage() {
     setWeightKg('');
     setSurcharge(null);
     setThermal(null);
+    setEan13Barcode('');
+    setCapSeparated(false);
+    setAccessories([]);
+    setCommercialKiosk(false);
     setDisambiguationUsed(false);
     setLocalBarcodeNote(null);
     setAssetIdentifier('');
@@ -421,6 +465,10 @@ export default function ScanPage() {
           activeMeta.stream === 'DOMESTIC_PLASTIC_PACKAGING' ? surcharge : null,
         thermalIntegrity:
           activeMeta.stream === 'DOMESTIC_PLASTIC_PACKAGING' ? thermal : null,
+        ean13Barcode: scanMode === 'household' ? ean13Barcode.trim() || null : null,
+        capSeparated: scanMode === 'household' ? capSeparated : false,
+        accessoryContaminants: scanMode === 'household' ? accessories : [],
+        commercialKioskTag: commercialKiosk,
         ...(scanMode === 'auto'
           ? {
               vehicleVin: vehicleVin.trim().toUpperCase() || null,
@@ -498,10 +546,10 @@ export default function ScanPage() {
       <GraStampQrGate />
 
       {/* Header Banner + Mode Switcher */}
-      <section className="rounded-3xl bg-[#193B33] p-5 text-white shadow-md sm:p-6">
+      <section className="rounded-3xl bg-[#111317] p-5 text-white shadow-md sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#AEEDCB]">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#F59E0B]">
               {scanMode === 'auto'
                 ? '01 • Garage & Fleet Dismantling Scanner'
                 : '01 • AI Material Scanner'}
@@ -512,7 +560,7 @@ export default function ScanPage() {
             <p className="mt-1 text-xs leading-relaxed text-white/80 sm:text-sm">
               {scanMode === 'auto'
                 ? 'VIN-linked dismantling logs with DOT tyre OCR, 2027 EU Battery QR reads, EPA ULAB safety checks, and pure CBAM metal sorting.'
-                : '11-class plastic, post-Styrofoam & CBAM metal sorting with ceramic/melamine checks and automatic Phase 2 dataset collection.'}
+                : '13-class plastic, leaf, briquette, post-Styrofoam & CBAM metal sorting with ceramic/melamine checks and automatic Phase 2 dataset collection.'}
             </p>
           </div>
           {previewUrl && (
@@ -528,13 +576,13 @@ export default function ScanPage() {
         </div>
 
         {/* Household vs. Garage & Fleet Toggle */}
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-[#132A24] p-1">
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-[#181B22] p-1">
           <button
             type="button"
             onClick={() => switchScanMode('household')}
             className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
               scanMode === 'household'
-                ? 'bg-[#AEEDCB] text-[#193B33] shadow-xs'
+                ? 'bg-[#F59E0B] text-[#111317] shadow-xs'
                 : 'text-white/75 hover:text-white'
             }`}
           >
@@ -546,7 +594,7 @@ export default function ScanPage() {
             onClick={() => switchScanMode('auto')}
             className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
               scanMode === 'auto'
-                ? 'bg-[#AEEDCB] text-[#193B33] shadow-xs'
+                ? 'bg-[#F59E0B] text-[#111317] shadow-xs'
                 : 'text-white/75 hover:text-white'
             }`}
           >
@@ -558,20 +606,20 @@ export default function ScanPage() {
 
       {/* Active VIN Dismantling Ticket (Garage & Fleet Mode Only) */}
       {scanMode === 'auto' && (
-        <section className="rounded-2xl border border-[#306D52]/30 bg-[#F4F7F5] p-4 shadow-xs">
+        <section className="rounded-2xl border border-[#D97706]/30 bg-[#F7F6F2] p-4 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="vehicle-vin-input"
-              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#193B33]"
+              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#111317]"
             >
-              <Wrench className="h-3.5 w-3.5 text-[#306D52]" />
+              <Wrench className="h-3.5 w-3.5 text-[#D97706]" />
               Active Vehicle VIN / Fleet Ticket (Optional)
             </label>
             {vehicleVin && (
               <button
                 type="button"
                 onClick={() => setVehicleVin('')}
-                className="text-[11px] font-semibold text-[#5C6B65] underline hover:text-[#193B33]"
+                className="text-[11px] font-semibold text-[#57534E] underline hover:text-[#111317]"
               >
                 Clear VIN
               </button>
@@ -584,16 +632,16 @@ export default function ScanPage() {
             placeholder="e.g., JTDBR32E830012345 or Fleet ID GR-4021-22"
             value={vehicleVin}
             onChange={(e) => setVehicleVin(e.target.value.toUpperCase())}
-            className="mt-2 w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 font-mono text-sm font-semibold text-[#193B33] uppercase focus:border-[#306D52] focus:outline-none"
+            className="mt-2 w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2 font-mono text-sm font-semibold text-[#111317] uppercase focus:border-[#D97706] focus:outline-none"
           />
-          <p className="mt-1.5 text-[11px] text-[#5C6B65]">
+          <p className="mt-1.5 text-[11px] text-[#57534E]">
             Stays pinned across multiple scans (4 tyres, 1 battery, rims, rotors) so every part links to the same dismantling job while auto-sorting into separate collector streams.
           </p>
         </section>
       )}
 
       {/* Camera & Upload Viewfinder Card */}
-      <section className="rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-2xl border border-[#D6D3CD] bg-white p-4 shadow-sm sm:p-5">
         <input
           ref={cameraInputRef}
           type="file"
@@ -610,9 +658,9 @@ export default function ScanPage() {
           className="hidden"
         />
 
-        <div className="relative overflow-hidden rounded-2xl border-2 border-dashed border-[#D3DBD6] bg-[#F4F7F5]">
+        <div className="relative overflow-hidden rounded-2xl border-2 border-dashed border-[#D6D3CD] bg-[#F7F6F2]">
           {previewUrl ? (
-            <div className="relative aspect-[4/3] w-full bg-[#132A24]">
+            <div className="relative aspect-[4/3] w-full bg-[#181B22]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
@@ -620,8 +668,8 @@ export default function ScanPage() {
                 className="h-full w-full object-contain"
               />
               {classifying && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#193B33]/75 text-white backdrop-blur-xs">
-                  <Loader2 className="h-8 w-8 animate-spin text-[#AEEDCB]" />
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#111317]/75 text-white backdrop-blur-xs">
+                  <Loader2 className="h-8 w-8 animate-spin text-[#F59E0B]" />
                   <p className="text-sm font-bold">
                     {scanMode === 'auto'
                       ? 'Reading automotive part & codes...'
@@ -637,19 +685,19 @@ export default function ScanPage() {
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#193B33] text-[#AEEDCB] shadow-sm">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#111317] text-[#F59E0B] shadow-sm">
                 {scanMode === 'auto' ? (
                   <Car className="h-7 w-7" />
                 ) : (
                   <Camera className="h-7 w-7" />
                 )}
               </div>
-              <p className="mt-3 text-sm font-bold text-[#193B33]">
+              <p className="mt-3 text-sm font-bold text-[#111317]">
                 {scanMode === 'auto'
                   ? 'Snap a tyre sidewall, battery label/QR, or scrap part'
                   : 'Capture or upload an item photo'}
               </p>
-              <p className="mt-1 max-w-sm text-xs text-[#5C6B65]">
+              <p className="mt-1 max-w-sm text-xs text-[#57534E]">
                 {scanMode === 'auto'
                   ? 'Reads QR, 2D DataMatrix & VIN barcodes offline at full resolution, then runs DOT/alloy vision OCR.'
                   : 'Works on phone cameras and laptops. Photos are auto-resized to 512px for fast mobile data and Phase 2 training.'}
@@ -663,9 +711,9 @@ export default function ScanPage() {
             type="button"
             disabled={classifying}
             onClick={() => cameraInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#193B33] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#306D52] disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#111317] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#D97706] disabled:opacity-60"
           >
-            <Camera className="h-4 w-4 text-[#AEEDCB]" />
+            <Camera className="h-4 w-4 text-[#F59E0B]" />
             Take Photo
           </button>
 
@@ -673,16 +721,16 @@ export default function ScanPage() {
             type="button"
             disabled={classifying}
             onClick={() => uploadInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D3DBD6] bg-[#F4F7F5] px-4 py-3 text-sm font-bold text-[#193B33] transition hover:border-[#306D52] hover:bg-[#AEEDCB]/25 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D6D3CD] bg-[#F7F6F2] px-4 py-3 text-sm font-bold text-[#111317] transition hover:border-[#D97706] hover:bg-[#F59E0B]/25 disabled:opacity-60"
           >
-            <Upload className="h-4 w-4 text-[#306D52]" />
+            <Upload className="h-4 w-4 text-[#D97706]" />
             Upload Photo
           </button>
         </div>
 
         {localBarcodeNote && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#306D52]/30 bg-[#AEEDCB]/25 p-3 text-xs font-semibold text-[#193B33]">
-            <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-[#306D52]" />
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#D97706]/30 bg-[#F59E0B]/25 p-3 text-xs font-semibold text-[#111317]">
+            <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
             <span className="break-all">{localBarcodeNote}</span>
           </div>
         )}
@@ -696,27 +744,27 @@ export default function ScanPage() {
       </section>
 
       {/* AI Result + Classification & Verification Card */}
-      <section className="space-y-4 rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-sm sm:p-5">
+      <section className="space-y-4 rounded-2xl border border-[#D6D3CD] bg-white p-4 shadow-sm sm:p-5">
         {prediction && (
-          <div className="rounded-xl border border-[#D3DBD6] bg-[#F4F7F5] p-3.5">
+          <div className="rounded-xl border border-[#D6D3CD] bg-[#F7F6F2] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#306D52]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D97706]">
                 <Sparkles className="h-3.5 w-3.5" />
                 AI Result ({prediction.modelUsed})
               </span>
-              <span className="text-xs font-extrabold text-[#193B33]">
+              <span className="text-xs font-extrabold text-[#111317]">
                 {Math.round(prediction.confidence * 100)}% confidence
               </span>
             </div>
 
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#D3DBD6]">
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#D6D3CD]">
               <div
-                className="h-full rounded-full bg-[#306D52] transition-all duration-300"
+                className="h-full rounded-full bg-[#D97706] transition-all duration-300"
                 style={{ width: `${Math.round(prediction.confidence * 100)}%` }}
               />
             </div>
 
-            <p className="mt-2 text-xs leading-relaxed text-[#132A24]">
+            <p className="mt-2 text-xs leading-relaxed text-[#181B22]">
               {prediction.reasoning}
             </p>
           </div>
@@ -746,7 +794,7 @@ export default function ScanPage() {
                 </span>
               )}
             </div>
-            <h2 className="mt-1.5 text-lg font-extrabold text-[#193B33]">
+            <h2 className="mt-1.5 text-lg font-extrabold text-[#111317]">
               {activeMeta.label}
             </h2>
           </div>
@@ -769,15 +817,15 @@ export default function ScanPage() {
                 setShowDisambiguation(true);
                 setDisambiguationUsed(true);
               }}
-              className="rounded-lg border border-[#D3DBD6] bg-[#F4F7F5] px-2.5 py-1.5 text-[11px] font-semibold text-[#193B33] transition hover:border-[#306D52]"
+              className="rounded-lg border border-[#D6D3CD] bg-[#F7F6F2] px-2.5 py-1.5 text-[11px] font-semibold text-[#111317] transition hover:border-[#D97706]"
             >
               Ceramic / Melamine Check
             </button>
           )}
         </div>
 
-        <p className="rounded-xl bg-[#F4F7F5] px-3.5 py-2.5 text-xs leading-relaxed text-[#5C6B65]">
-          <strong className="text-[#193B33]">Prep &amp; Routing:</strong>{' '}
+        <p className="rounded-xl bg-[#F7F6F2] px-3.5 py-2.5 text-xs leading-relaxed text-[#57534E]">
+          <strong className="text-[#111317]">Prep &amp; Routing:</strong>{' '}
           {activeMeta.guidance}
         </p>
 
@@ -786,14 +834,14 @@ export default function ScanPage() {
           <div className="flex items-center justify-between">
             <label
               htmlFor="material-class-select"
-              className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
+              className="text-xs font-bold uppercase tracking-wider text-[#57534E]"
             >
               {scanMode === 'auto'
                 ? 'Verified Automotive Component Class'
-                : 'Verified Material Class (11-Class Taxonomy)'}
+                : 'Verified Material Class (13-Class Taxonomy)'}
             </label>
             {isHumanCorrection && (
-              <span className="rounded-full bg-[#AEEDCB] px-2 py-0.5 text-[10px] font-bold text-[#193B33]">
+              <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-bold text-[#111317]">
                 Human Correction Logged
               </span>
             )}
@@ -802,7 +850,7 @@ export default function ScanPage() {
             id="material-class-select"
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value as MaterialClassId)}
-            className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-sm font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+            className="w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2.5 text-sm font-semibold text-[#111317] focus:border-[#D97706] focus:outline-none"
           >
             {activeClassList.map((id) => (
               <option key={id} value={id}>
@@ -814,8 +862,8 @@ export default function ScanPage() {
 
         {/* Automotive Identifier, Grade & Safety Panel */}
         {scanMode === 'auto' && (
-          <div className="space-y-3 rounded-xl border border-[#D3DBD6] bg-[#F4F7F5]/70 p-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#306D52]">
+          <div className="space-y-3 rounded-xl border border-[#D6D3CD] bg-[#F7F6F2]/70 p-3.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#D97706]">
               Component Identifier &amp; Material Grade
             </p>
 
@@ -823,7 +871,7 @@ export default function ScanPage() {
               <div className="space-y-1">
                 <label
                   htmlFor="asset-id-input"
-                  className="text-xs font-semibold text-[#193B33]"
+                  className="text-xs font-semibold text-[#111317]"
                 >
                   DOT Code / Battery QR / OEM Part ID
                 </label>
@@ -833,14 +881,14 @@ export default function ScanPage() {
                   placeholder="e.g., DOT 1U7L 3421 or QR URI"
                   value={assetIdentifier}
                   onChange={(e) => setAssetIdentifier(e.target.value)}
-                  className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+                  className="w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#111317] focus:border-[#D97706] focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1">
                 <label
                   htmlFor="id-type-select"
-                  className="text-xs font-semibold text-[#193B33]"
+                  className="text-xs font-semibold text-[#111317]"
                 >
                   Identifier Type
                 </label>
@@ -848,7 +896,7 @@ export default function ScanPage() {
                   id="id-type-select"
                   value={identifierType}
                   onChange={(e) => setIdentifierType(e.target.value as IdentifierType)}
-                  className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 text-xs font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+                  className="w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2 text-xs font-semibold text-[#111317] focus:border-[#D97706] focus:outline-none"
                 >
                   {(Object.keys(IDENTIFIER_TYPE_LABELS) as IdentifierType[]).map(
                     (typeKey) => (
@@ -865,7 +913,7 @@ export default function ScanPage() {
               <div className="space-y-1">
                 <label
                   htmlFor="alloy-grade-input"
-                  className="text-xs font-semibold text-[#193B33]"
+                  className="text-xs font-semibold text-[#111317]"
                 >
                   Alloy / Chemistry / Polymer Grade
                 </label>
@@ -875,7 +923,7 @@ export default function ScanPage() {
                   placeholder="e.g., ULAB_12V, AL_CAST, FE_LOW_CU, PP-EPDM"
                   value={alloyOrGrade}
                   onChange={(e) => setAlloyOrGrade(e.target.value)}
-                  className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+                  className="w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#111317] focus:border-[#D97706] focus:outline-none"
                 />
               </div>
 
@@ -899,7 +947,7 @@ export default function ScanPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="zone-select"
-              className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
+              className="text-xs font-bold uppercase tracking-wider text-[#57534E]"
             >
               {scanMode === 'auto' ? 'Garage / Fleet Hub Zone' : 'Pilot Zone (Zero PII)'}
             </label>
@@ -907,7 +955,7 @@ export default function ScanPage() {
               id="zone-select"
               value={zoneCode}
               onChange={(e) => setZoneCode(e.target.value)}
-              className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-sm font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+              className="w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2.5 text-sm font-semibold text-[#111317] focus:border-[#D97706] focus:outline-none"
             >
               {activeZones.map((z) => (
                 <option key={z.id} value={z.id}>
@@ -921,7 +969,7 @@ export default function ScanPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="weight-input"
-                className="text-xs font-bold uppercase tracking-wider text-[#5C6B65]"
+                className="text-xs font-bold uppercase tracking-wider text-[#57534E]"
               >
                 Est. Weight (kg) — Price Negotiated On-Site
               </label>
@@ -933,11 +981,11 @@ export default function ScanPage() {
                 placeholder={scanMode === 'auto' ? 'e.g., 14.5' : 'e.g., 5.0'}
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value)}
-                className="w-full rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-sm font-semibold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+                className="w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2.5 text-sm font-semibold text-[#111317] focus:border-[#D97706] focus:outline-none"
               />
             </div>
           ) : (
-            <div className="flex items-center rounded-xl border border-[#D3DBD6] bg-[#F4F7F5] px-3 py-2.5 text-xs font-medium text-[#5C6B65]">
+            <div className="flex items-center rounded-xl border border-[#D6D3CD] bg-[#F7F6F2] px-3 py-2.5 text-xs font-medium text-[#57534E]">
               Audit-only item — excluded from roaming collector dispatch.
             </div>
           )}
@@ -946,13 +994,13 @@ export default function ScanPage() {
         {/* Post-Styrofoam Transition Tags (Household Packaging Only) */}
         {scanMode === 'household' &&
           activeMeta.stream === 'DOMESTIC_PLASTIC_PACKAGING' && (
-            <div className="space-y-3 rounded-xl border border-[#E6ECE8] bg-[#F4F7F5]/60 p-3.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#306D52]">
+            <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-[#F7F6F2]/60 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#D97706]">
                 Optional Post-Styrofoam Transition Tags
               </p>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-semibold text-[#193B33]">
+                <span className="block text-xs font-semibold text-[#111317]">
                   Packaging Surcharge
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -965,8 +1013,8 @@ export default function ScanPage() {
                       }
                       className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                         surcharge === opt.id
-                          ? 'bg-[#193B33] text-[#AEEDCB]'
-                          : 'bg-white text-[#5C6B65] ring-1 ring-[#D3DBD6] hover:text-[#193B33]'
+                          ? 'bg-[#111317] text-[#F59E0B]'
+                          : 'bg-white text-[#57534E] ring-1 ring-[#D6D3CD] hover:text-[#111317]'
                       }`}
                     >
                       {opt.label}
@@ -976,7 +1024,7 @@ export default function ScanPage() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-semibold text-[#193B33]">
+                <span className="block text-xs font-semibold text-[#111317]">
                   Thermal / Leak Integrity
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -989,8 +1037,8 @@ export default function ScanPage() {
                       }
                       className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                         thermal === opt.id
-                          ? 'bg-[#193B33] text-[#AEEDCB]'
-                          : 'bg-white text-[#5C6B65] ring-1 ring-[#D3DBD6] hover:text-[#193B33]'
+                          ? 'bg-[#111317] text-[#F59E0B]'
+                          : 'bg-white text-[#57534E] ring-1 ring-[#D6D3CD] hover:text-[#111317]'
                       }`}
                     >
                       {opt.label}
@@ -1001,12 +1049,34 @@ export default function ScanPage() {
             </div>
           )}
 
+        {scanMode === 'household' && (
+          <FieldAuditAddons
+            materialClass={selectedClass}
+            ean13Barcode={ean13Barcode}
+            onEan13Change={setEan13Barcode}
+            capSeparated={capSeparated}
+            onCapSeparatedChange={setCapSeparated}
+            accessories={accessories}
+            onToggleAccessory={(id) =>
+              setAccessories((prev) =>
+                prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+              )
+            }
+            commercialKiosk={commercialKiosk}
+            onCommercialKioskChange={setCommercialKiosk}
+            onSelectPetPreset={(kg) => {
+              setSelectedClass('RIGID_PP_PET');
+              setWeightKg(kg);
+            }}
+          />
+        )}
+
         {/* Save Action */}
         <button
           type="button"
           disabled={saving}
           onClick={() => void handleSaveScan()}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#306D52] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#193B33] disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#111317] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#27272A] disabled:opacity-60"
         >
           {saving ? (
             <>
@@ -1027,8 +1097,8 @@ export default function ScanPage() {
         </button>
 
         {saveBanner && (
-          <div className="flex items-start gap-2 rounded-xl border border-[#306D52]/30 bg-[#AEEDCB]/30 p-3 text-xs font-semibold text-[#193B33]">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#306D52]" />
+          <div className="flex items-start gap-2 rounded-xl border border-[#D97706]/30 bg-[#F59E0B]/30 p-3 text-xs font-semibold text-[#111317]">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
             <span>{saveBanner}</span>
           </div>
         )}
@@ -1045,27 +1115,27 @@ export default function ScanPage() {
       {/* Ceramic / Melamine 2-Second Disambiguation Modal (Household Mode) */}
       {showDisambiguation && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-[#D3DBD6] bg-white p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl border border-[#D6D3CD] bg-white p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-[#306D52]">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[#D97706]">
                   2-Second Physical Check
                 </p>
-                <h3 className="mt-0.5 text-lg font-extrabold text-[#193B33]">
+                <h3 className="mt-0.5 text-lg font-extrabold text-[#111317]">
                   Ceramic, Melamine, or Plastic?
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowDisambiguation(false)}
-                className="rounded-lg p-1 text-[#5C6B65] hover:bg-[#F4F7F5]"
+                className="rounded-lg p-1 text-[#57534E] hover:bg-[#F7F6F2]"
                 aria-label="Close check"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <p className="mt-2 text-xs leading-relaxed text-[#5C6B65]">
+            <p className="mt-2 text-xs leading-relaxed text-[#57534E]">
               Glossy white or colored bowls look identical on a phone camera. Tap it lightly or check the bottom stamp (#2/#5 vs. #7 Melamine / Ceramic):
             </p>
 
@@ -1092,12 +1162,12 @@ export default function ScanPage() {
                   setSelectedClass('REUSABLE_CONTAINER');
                   setShowDisambiguation(false);
                 }}
-                className="w-full rounded-xl border border-[#D3DBD6] bg-[#F4F7F5] px-4 py-3 text-left transition hover:border-[#306D52]"
+                className="w-full rounded-xl border border-[#D6D3CD] bg-[#F7F6F2] px-4 py-3 text-left transition hover:border-[#D97706]"
               >
-                <p className="text-xs font-bold text-[#193B33]">
+                <p className="text-xs font-bold text-[#111317]">
                   Intact Reusable Dish (Ceramic, Glass, Steel, or Melamine)
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#5C6B65]">
+                <p className="mt-0.5 text-[11px] text-[#57534E]">
                   Counts as positive reusable adoption against Styrofoam.
                 </p>
               </button>
@@ -1108,12 +1178,12 @@ export default function ScanPage() {
                   setSelectedClass('RIGID_PP_PET');
                   setShowDisambiguation(false);
                 }}
-                className="w-full rounded-xl border border-[#306D52]/40 bg-[#AEEDCB]/30 px-4 py-3 text-left transition hover:bg-[#AEEDCB]/50"
+                className="w-full rounded-xl border border-[#D97706]/40 bg-[#F59E0B]/30 px-4 py-3 text-left transition hover:bg-[#F59E0B]/50"
               >
-                <p className="text-xs font-bold text-[#193B33]">
+                <p className="text-xs font-bold text-[#111317]">
                   Flexible / Squeezable Plastic Tub (#2 HDPE or #5 PP)
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#306D52]">
+                <p className="mt-0.5 text-[11px] text-[#D97706]">
                   Recyclable plastic — rinse oil and list for nearby collectors.
                 </p>
               </button>
@@ -1131,21 +1201,21 @@ export default function ScanPage() {
                 <p className="text-[11px] font-bold uppercase tracking-widest text-amber-700">
                   EPA Battery &amp; Hazmat Gate
                 </p>
-                <h3 className="mt-0.5 text-lg font-extrabold text-[#193B33]">
+                <h3 className="mt-0.5 text-lg font-extrabold text-[#111317]">
                   Is This Battery Casing Intact?
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowHazardModal(false)}
-                className="rounded-lg p-1 text-[#5C6B65] hover:bg-[#F4F7F5]"
+                className="rounded-lg p-1 text-[#57534E] hover:bg-[#F7F6F2]"
                 aria-label="Close safety check"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <p className="mt-2 text-xs leading-relaxed text-[#5C6B65]">
+            <p className="mt-2 text-xs leading-relaxed text-[#57534E]">
               Never drain battery acid onto soil or open drains. Confirm the casing condition so EcoCycle routes it safely under Ghana EPA ULAB SOPs:
             </p>
 
@@ -1172,12 +1242,12 @@ export default function ScanPage() {
                   setHazardFlag(false);
                   setShowHazardModal(false);
                 }}
-                className="w-full rounded-xl border border-[#306D52]/40 bg-[#AEEDCB]/30 px-4 py-3 text-left transition hover:bg-[#AEEDCB]/50"
+                className="w-full rounded-xl border border-[#D97706]/40 bg-[#F59E0B]/30 px-4 py-3 text-left transition hover:bg-[#F59E0B]/50"
               >
-                <p className="text-xs font-bold text-[#193B33]">
+                <p className="text-xs font-bold text-[#111317]">
                   Intact Dry Casing (Terminals Ready to Tape)
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#306D52]">
+                <p className="mt-0.5 text-[11px] text-[#D97706]">
                   Keep upright, tape terminals, and batch strictly under AUTO_BATTERY_HAZMAT.
                 </p>
               </button>

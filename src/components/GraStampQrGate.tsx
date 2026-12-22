@@ -151,20 +151,20 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
   }
 
   return (
-    <section className="rounded-2xl border border-[#306D52]/25 bg-white p-5 text-[#193B33] shadow-sm">
+    <section className="rounded-2xl border border-[#D97706]/25 bg-white p-5 text-[#111317] shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#306D52]">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#D97706]">
             <QrCode className="h-4 w-4" />
             <span>QR-First PET Fast Lane (Zero AI Cost)</span>
           </div>
           <h2 className="mt-1 text-lg font-bold">GRA Excise Tax Stamp Deduplication</h2>
-          <p className="mt-1 text-xs text-[#193B33]/75">
+          <p className="mt-1 text-xs text-[#111317]/75">
             Scan the bottle&apos;s GRA Excise Stamp QR to confirm PET 01 offline and block duplicate
             claims before calling Vision AI.
           </p>
         </div>
-        <Recycle className="h-6 w-6 shrink-0 text-[#306D52]" />
+        <Recycle className="h-6 w-6 shrink-0 text-[#D97706]" />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -173,7 +173,7 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
           <select
             value={clubCode}
             onChange={(e) => setClubCode(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#193B33]/20 bg-[#F7FAF8] px-3 py-2 text-xs font-medium"
+            className="mt-1 w-full rounded-xl border border-[#111317]/20 bg-[#F7FAF8] px-3 py-2 text-xs font-medium"
           >
             {DEFAULT_CLUBS.map((c) => (
               <option key={c.code} value={c.code}>
@@ -188,7 +188,7 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
           <select
             value={binCode}
             onChange={(e) => setBinCode(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#193B33]/20 bg-[#F7FAF8] px-3 py-2 text-xs font-medium"
+            className="mt-1 w-full rounded-xl border border-[#111317]/20 bg-[#F7FAF8] px-3 py-2 text-xs font-medium"
           >
             {DEFAULT_BINS.map((b) => (
               <option key={b.code || 'none'} value={b.code}>
@@ -200,7 +200,7 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
       </div>
 
       {scanning ? (
-        <div className="relative mt-4 overflow-hidden rounded-xl border border-[#306D52] bg-black">
+        <div className="relative mt-4 overflow-hidden rounded-xl border border-[#D97706] bg-black">
           <video ref={videoRef} playsInline muted className="h-56 w-full object-cover" />
           <button
             type="button"
@@ -216,7 +216,7 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
             type="button"
             disabled={busy}
             onClick={startQrCamera}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#193B33] px-4 py-2 text-xs font-semibold text-white hover:bg-[#306D52] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#111317] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D97706] disabled:opacity-50"
           >
             <Camera className="h-4 w-4" />
             Scan GRA Bottle QR
@@ -236,12 +236,12 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
           value={manualStamp}
           onChange={(e) => setManualStamp(e.target.value)}
           placeholder="Or enter/paste GRA stamp serial (e.g., GH-26-XXXX...)"
-          className="flex-1 rounded-xl border border-[#193B33]/20 bg-[#F7FAF8] px-3 py-2 text-xs"
+          className="flex-1 rounded-xl border border-[#111317]/20 bg-[#F7FAF8] px-3 py-2 text-xs"
         />
         <button
           type="submit"
           disabled={busy || manualStamp.trim().length < 6}
-          className="rounded-xl bg-[#306D52] px-4 py-2 text-xs font-semibold text-white hover:bg-[#193B33] disabled:opacity-40"
+          className="rounded-xl bg-[#D97706] px-4 py-2 text-xs font-semibold text-white hover:bg-[#27272A] disabled:opacity-40"
         >
           {busy ? 'Checking...' : 'Log PET'}
         </button>
@@ -282,7 +282,7 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
         </div>
       )}
 
-      <p className="mt-3 text-[11px] leading-relaxed text-[#193B33]/60">
+      <p className="mt-3 text-[11px] leading-relaxed text-[#111317]/60">
         Guardrail: Hashes stamp payloads locally for anti-duplicate PET logging only. Never queries
         GRA servers, never verifies tax authenticity, and holds zero funds (Act 987 non-custodial).
       </p>

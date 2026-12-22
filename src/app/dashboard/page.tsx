@@ -199,10 +199,10 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Top Dual-Track Header */}
-      <section className="rounded-2xl bg-[#193B33] text-white p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="rounded-2xl bg-[#111317] text-white p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#306D52] px-2.5 py-0.5 text-[11px] font-semibold text-[#AEEDCB]">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D97706] px-2.5 py-0.5 text-[11px] font-semibold text-[#F59E0B]">
               <Database className="h-3.5 w-3.5" />
               Public Audit Ledger &middot; Privacy-Protected
             </div>
@@ -231,7 +231,7 @@ export default function DashboardPage() {
             onClick={() => setActiveTab('epa')}
             className={`flex items-center justify-between rounded-xl px-4 py-3 text-left text-xs font-bold transition border ${
               activeTab === 'epa'
-                ? 'bg-[#AEEDCB] text-[#193B33] border-[#AEEDCB]'
+                ? 'bg-[#F59E0B] text-[#111317] border-[#F59E0B]'
                 : 'bg-white/5 text-white border-white/15 hover:bg-white/10'
             }`}
           >
@@ -271,11 +271,11 @@ export default function DashboardPage() {
         <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
             <div className="rounded-2xl border border-[#D6E3DC] bg-white p-4">
-              <div className="font-mono text-2xl font-bold text-[#193B33]">{totalScans}</div>
+              <div className="font-mono text-2xl font-bold text-[#111317]">{totalScans}</div>
               <div className="text-xs text-[#4A635C]">Downstream Packaging Scans</div>
             </div>
             <div className="rounded-2xl border border-[#D6E3DC] bg-white p-4">
-              <div className="font-mono text-2xl font-bold text-[#306D52]">{totalVerifiedLocalKg.toFixed(1)} kg</div>
+              <div className="font-mono text-2xl font-bold text-[#D97706]">{totalVerifiedLocalKg.toFixed(1)} kg</div>
               <div className="text-xs text-[#4A635C]">Hub-Verified Recovery Mass</div>
             </div>
             <div className="rounded-2xl border border-[#D6E3DC] bg-white p-4">
@@ -287,15 +287,15 @@ export default function DashboardPage() {
           {/* Packaging Mix Table */}
           <section className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#306D52]" />
+              <h2 className="text-sm font-bold text-[#111317] flex items-center gap-2">
+                <Layers className="h-4 w-4 text-[#D97706]" />
                 UG Legon &amp; Accra Packaging Transition Mix
               </h2>
               <button
                 type="button"
                 onClick={exportEpaCsv}
                 disabled={mixRows.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E3DC] px-3 py-1.5 text-xs font-bold text-[#193B33] hover:bg-[#F4F7F5] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E3DC] px-3 py-1.5 text-xs font-bold text-[#111317] hover:bg-[#F7F6F2] disabled:opacity-50"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export EPA CSV
@@ -331,7 +331,7 @@ export default function DashboardPage() {
                         <td className="py-2 pr-3 text-right font-mono font-bold">{r.total_scans}</td>
                         <td className="py-2 pr-3 text-right font-mono">{r.surcharge_high_cnt}</td>
                         <td className="py-2 pr-3 text-right font-mono text-[#C65B3A]">{r.thermal_fail_cnt}</td>
-                        <td className="py-2 text-right font-mono font-bold text-[#306D52]">
+                        <td className="py-2 text-right font-mono font-bold text-[#D97706]">
                           {Number(r.total_verified_kg).toFixed(1)}
                         </td>
                       </tr>
@@ -345,8 +345,8 @@ export default function DashboardPage() {
           {/* Ambient PM2.5 + Batch Summary */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <section className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
-                <Wind className="h-4 w-4 text-[#306D52]" />
+              <h2 className="text-sm font-bold text-[#111317] flex items-center gap-2">
+                <Wind className="h-4 w-4 text-[#D97706]" />
                 Humidity-Calibrated Ambient PM2.5
               </h2>
               {airRows.length === 0 ? (
@@ -358,16 +358,16 @@ export default function DashboardPage() {
                   {airRows.slice(0, 8).map((a, idx) => (
                     <div
                       key={`${a.device_id}-${a.hour_utc}-${idx}`}
-                      className="rounded-xl bg-[#F4F7F5] border border-[#D6E3DC] p-3 flex items-center justify-between text-xs"
+                      className="rounded-xl bg-[#F7F6F2] border border-[#D6E3DC] p-3 flex items-center justify-between text-xs"
                     >
                       <div>
-                        <div className="font-bold text-[#193B33]">{a.zone_code} ({a.device_id})</div>
+                        <div className="font-bold text-[#111317]">{a.zone_code} ({a.device_id})</div>
                         <div className="text-[11px] text-[#4A635C] font-mono">
                           RH {a.avg_rh_pct}% &middot; {a.avg_temp_c}C &middot; n={a.sample_count}
                         </div>
                       </div>
                       <div className="text-right font-mono">
-                        <div className="font-bold text-[#306D52]">{a.avg_pm25_cal} ug/m3 cal</div>
+                        <div className="font-bold text-[#D97706]">{a.avg_pm25_cal} ug/m3 cal</div>
                         <div className="text-[10px] text-[#4A635C]">{a.avg_pm25_raw} raw</div>
                       </div>
                     </div>
@@ -377,8 +377,8 @@ export default function DashboardPage() {
             </section>
 
             <section className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[#193B33] flex items-center gap-2">
-                <Activity className="h-4 w-4 text-[#306D52]" />
+              <h2 className="text-sm font-bold text-[#111317] flex items-center gap-2">
+                <Activity className="h-4 w-4 text-[#D97706]" />
                 Recent Weighbridge Audits
               </h2>
               {batchRows.length === 0 ? (
@@ -390,10 +390,10 @@ export default function DashboardPage() {
                   {batchRows.slice(0, 8).map((b, idx) => (
                     <div
                       key={`${b.batch_short_id}-${idx}`}
-                      className="rounded-xl bg-[#F4F7F5] border border-[#D6E3DC] p-3 flex items-center justify-between text-xs"
+                      className="rounded-xl bg-[#F7F6F2] border border-[#D6E3DC] p-3 flex items-center justify-between text-xs"
                     >
                       <div>
-                        <div className="font-mono font-bold text-[#193B33]">
+                        <div className="font-mono font-bold text-[#111317]">
                           #{b.batch_short_id} &middot; {b.zone_code}
                         </div>
                         <div className="text-[11px] text-[#4A635C]">{b.material_stream}</div>
@@ -438,7 +438,7 @@ export default function DashboardPage() {
               <div className="text-xs text-[#475A78]">Gross Weighbridge Mass</div>
             </div>
             <div className="rounded-2xl border border-[#C5D5EC] bg-white p-4">
-              <div className="font-mono text-2xl font-bold text-[#306D52]">{totalCbamNetKg.toFixed(1)} kg</div>
+              <div className="font-mono text-2xl font-bold text-[#D97706]">{totalCbamNetKg.toFixed(1)} kg</div>
               <div className="text-xs text-[#475A78]">Net Verified Metal (Post-Impurity)</div>
             </div>
           </div>
@@ -515,7 +515,7 @@ export default function DashboardPage() {
                         </td>
                         <td className="py-2.5 pr-3 text-right font-mono">{Number(r.gross_weighbridge_kg).toFixed(1)}</td>
                         <td className="py-2.5 pr-3 text-right font-mono">{Number(r.impurity_deduction_pct).toFixed(1)}%</td>
-                        <td className="py-2.5 pr-3 text-right font-mono font-bold text-[#306D52]">
+                        <td className="py-2.5 pr-3 text-right font-mono font-bold text-[#D97706]">
                           {Number(r.net_verified_metal_kg).toFixed(1)}
                         </td>
                         <td className="py-2.5 font-mono text-[10px] text-[#475A78]" title={r.record_sha256}>

@@ -5,13 +5,13 @@
 }
 
 :root {
-  --eco-forest: #193b33;
-  --eco-emerald: #306d52;
-  --eco-mint: #aeedcb;
-  --eco-sage: #d3dbd6;
-  --eco-canvas: #f4f7f5;
-  --eco-ink: #132a24;
-  --eco-muted: #5c6b65;
+  --eco-ink: #111317;
+  --eco-accent: #d97706;
+  --eco-cbam: #1d4ed8;
+  --eco-border: #d6d3cd;
+  --eco-canvas: #f7f6f2;
+  --eco-surface: #efece6;
+  --eco-muted: #57534e;
 }
 
 html,
@@ -20,6 +20,10 @@ body {
   color: var(--eco-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .pb-safe {

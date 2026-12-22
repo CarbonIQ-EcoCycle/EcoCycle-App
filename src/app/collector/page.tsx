@@ -51,10 +51,10 @@ function newUuid(): string {
 }
 
 function statusPill(status: string): string {
-  if (status === 'VERIFIED') return 'bg-[#AEEDCB] text-[#193B33]';
+  if (status === 'VERIFIED') return 'bg-[#F59E0B] text-[#111317]';
   if (status === 'DISCREPANCY_REVIEW') return 'bg-rose-100 text-rose-800';
   if (status === 'IN_TRANSIT') return 'bg-amber-100 text-amber-900';
-  return 'bg-[#F4F7F5] text-[#306D52] ring-1 ring-[#D3DBD6]';
+  return 'bg-[#F7F6F2] text-[#D97706] ring-1 ring-[#D6D3CD]';
 }
 
 export default function CollectorPage() {
@@ -223,10 +223,10 @@ export default function CollectorPage() {
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <section className="rounded-3xl bg-[#193B33] p-5 text-white shadow-md sm:p-6">
+      <section className="rounded-3xl bg-[#111317] p-5 text-white shadow-md sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#AEEDCB]">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#F59E0B]">
               02 • Stage-1 Gate Confirmation
             </p>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
@@ -255,16 +255,16 @@ export default function CollectorPage() {
       )}
 
       {banner && (
-        <div className="flex items-start gap-2 rounded-2xl border border-[#306D52]/30 bg-[#AEEDCB]/30 p-3.5 text-xs font-semibold text-[#193B33]">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#306D52]" />
+        <div className="flex items-start gap-2 rounded-2xl border border-[#D97706]/30 bg-[#F59E0B]/30 p-3.5 text-xs font-semibold text-[#111317]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
           <span>{banner}</span>
         </div>
       )}
 
       {/* Create Batch Card */}
-      <section className="rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-sm font-bold text-[#193B33]">Start New Roaming Batch</h2>
-        <p className="mt-0.5 text-xs text-[#5C6B65]">
+      <section className="rounded-2xl border border-[#D6D3CD] bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-sm font-bold text-[#111317]">Start New Roaming Batch</h2>
+        <p className="mt-0.5 text-xs text-[#57534E]">
           Each manifest locks to one stream—plastics and CBAM scrap metals can never mix.
         </p>
 
@@ -272,7 +272,7 @@ export default function CollectorPage() {
           <select
             value={stream}
             onChange={(e) => setStream(e.target.value as StreamType)}
-            className="rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-xs font-bold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+            className="rounded-xl border border-[#D6D3CD] bg-white px-3 py-2.5 text-xs font-bold text-[#111317] focus:border-[#D97706] focus:outline-none"
           >
             <option value="DOMESTIC_PLASTIC_PACKAGING">Domestic Plastic Packaging</option>
             <option value="CBAM_SCRAP_METAL">EU CBAM Scrap Metal</option>
@@ -281,7 +281,7 @@ export default function CollectorPage() {
           <select
             value={zoneCode}
             onChange={(e) => setZoneCode(e.target.value)}
-            className="rounded-xl border border-[#D3DBD6] bg-white px-3 py-2.5 text-xs font-bold text-[#193B33] focus:border-[#306D52] focus:outline-none"
+            className="rounded-xl border border-[#D6D3CD] bg-white px-3 py-2.5 text-xs font-bold text-[#111317] focus:border-[#D97706] focus:outline-none"
           >
             {ZONES.map((z) => (
               <option key={z} value={z}>
@@ -293,7 +293,7 @@ export default function CollectorPage() {
           <button
             type="button"
             onClick={() => void handleStartBatch()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#306D52] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#193B33]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#D97706] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#27272A]"
           >
             <PlusCircle className="h-4 w-4" />
             Start New Batch
@@ -303,12 +303,12 @@ export default function CollectorPage() {
 
       {/* Active & Recent Batches */}
       <section className="space-y-3">
-        <h2 className="px-1 text-sm font-bold uppercase tracking-wider text-[#306D52]">
+        <h2 className="px-1 text-sm font-bold uppercase tracking-wider text-[#D97706]">
           Your Manifests ({batches.length})
         </h2>
 
         {batches.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#D3DBD6] bg-white p-6 text-center text-xs text-[#5C6B65]">
+          <div className="rounded-2xl border border-dashed border-[#D6D3CD] bg-white p-6 text-center text-xs text-[#57534E]">
             No roaming batches yet. Sign in as a Collector and start a new batch above.
           </div>
         ) : (
@@ -321,8 +321,8 @@ export default function CollectorPage() {
                   onClick={() => setActiveBatchId(b.batch_uuid)}
                   className={`cursor-pointer rounded-2xl border p-4 shadow-sm transition ${
                     selected
-                      ? 'border-[#306D52] bg-[#AEEDCB]/15 ring-1 ring-[#306D52]'
-                      : 'border-[#D3DBD6] bg-white hover:border-[#306D52]'
+                      ? 'border-[#D97706] bg-[#F59E0B]/15 ring-1 ring-[#D97706]'
+                      : 'border-[#D6D3CD] bg-white hover:border-[#D97706]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -332,14 +332,14 @@ export default function CollectorPage() {
                       >
                         {b.status.replaceAll('_', ' ')}
                       </span>
-                      <p className="mt-1.5 text-sm font-extrabold text-[#193B33]">
+                      <p className="mt-1.5 text-sm font-extrabold text-[#111317]">
                         {b.material_stream === 'CBAM_SCRAP_METAL'
                           ? 'EU CBAM Scrap Metal'
                           : 'Domestic Plastics'}
                       </p>
-                      <p className="text-[11px] text-[#5C6B65]">
+                      <p className="text-[11px] text-[#57534E]">
                         {b.zone_code.replaceAll('_', ' ')} • Est.{' '}
-                        <strong className="text-[#193B33]">{b.est_total_weight_kg} kg</strong>
+                        <strong className="text-[#111317]">{b.est_total_weight_kg} kg</strong>
                         {b.verified_batch_kg !== null && (
                           <> • Hub: <strong>{b.verified_batch_kg} kg</strong></>
                         )}
@@ -352,12 +352,12 @@ export default function CollectorPage() {
                         e.stopPropagation();
                         copyBatchUuid(b.batch_uuid);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#D3DBD6] bg-white px-2 py-1 text-[10px] font-bold text-[#193B33] hover:bg-[#F4F7F5]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#D6D3CD] bg-white px-2 py-1 text-[10px] font-bold text-[#111317] hover:bg-[#F7F6F2]"
                       title="Copy Batch UUID for Hub Weighbridge"
                     >
                       {copiedId === b.batch_uuid ? (
                         <>
-                          <Check className="h-3 w-3 text-[#306D52]" />
+                          <Check className="h-3 w-3 text-[#D97706]" />
                           Copied
                         </>
                       ) : (
@@ -376,7 +376,7 @@ export default function CollectorPage() {
                         e.stopPropagation();
                         void handleSealBatch(b.batch_uuid);
                       }}
-                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#193B33] px-3 py-2 text-xs font-bold text-[#AEEDCB] transition hover:bg-[#306D52] hover:text-white"
+                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#111317] px-3 py-2 text-xs font-bold text-[#F59E0B] transition hover:bg-[#D97706] hover:text-white"
                     >
                       <Lock className="h-3.5 w-3.5" />
                       Seal Manifest for Hub Weighbridge
@@ -392,18 +392,18 @@ export default function CollectorPage() {
       {/* Open Dispatchable Pickups */}
       <section className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[#306D52]">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[#D97706]">
             Open Household &amp; Scrap Pickups ({openEvents.length})
           </h2>
           {activeBatch && (
-            <span className="text-[11px] font-semibold text-[#5C6B65]">
+            <span className="text-[11px] font-semibold text-[#57534E]">
               Active: {activeBatch.batch_uuid.slice(0, 8)}
             </span>
           )}
         </div>
 
         {openEvents.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#D3DBD6] bg-white p-6 text-center text-xs text-[#5C6B65]">
+          <div className="rounded-2xl border border-dashed border-[#D6D3CD] bg-white p-6 text-center text-xs text-[#57534E]">
             No open dispatchable pickups right now. Scan a recyclable plastic or scrap metal item on /scan first.
           </div>
         ) : (
@@ -411,10 +411,10 @@ export default function CollectorPage() {
             {openEvents.map((ev) => (
               <div
                 key={ev.event_uuid}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D3DBD6] bg-white p-4 shadow-xs"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D6D3CD] bg-white p-4 shadow-xs"
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F7F5] text-[#306D52]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F7F6F2] text-[#D97706]">
                     {ev.i_gate_confirmed ? (
                       <PackageCheck className="h-5 w-5" />
                     ) : (
@@ -422,27 +422,27 @@ export default function CollectorPage() {
                     )}
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-[#193B33]">
+                    <p className="text-sm font-bold text-[#111317]">
                       {ev.material_class.replaceAll('_', ' ')}
                     </p>
-                    <p className="text-xs text-[#5C6B65]">
+                    <p className="text-xs text-[#57534E]">
                       {ev.zone_code.replaceAll('_', ' ')} •{' '}
-                      <strong className="text-[#193B33]">{ev.est_weight_kg} kg</strong> •{' '}
+                      <strong className="text-[#111317]">{ev.est_weight_kg} kg</strong> •{' '}
                       {ev.material_stream === 'CBAM_SCRAP_METAL' ? 'CBAM Metal' : 'Plastic'}
                     </p>
                   </div>
                 </div>
 
                 {ev.i_gate_confirmed ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#AEEDCB]/50 px-3 py-1 text-xs font-bold text-[#193B33]">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#306D52]" />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/50 px-3 py-1 text-xs font-bold text-[#111317]">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#D97706]" />
                     Gate Confirmed
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => void handleConfirmGate(ev)}
-                    className="rounded-xl bg-[#306D52] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#193B33]"
+                    className="rounded-xl bg-[#D97706] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#27272A]"
                   >
                     Confirm Gate
                   </button>

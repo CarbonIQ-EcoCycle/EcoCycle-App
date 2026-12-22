@@ -87,18 +87,18 @@ export default function SanitationClubsPanel({ refreshKey = 0 }: { refreshKey?: 
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-[#306D52]/20 bg-white p-5 text-[#193B33] shadow-sm">
+      <section className="rounded-2xl border border-[#D97706]/20 bg-white p-5 text-[#111317] shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-[#306D52]" />
+            <Users className="h-5 w-5 text-[#D97706]" />
             <h2 className="text-base font-bold">Campus &amp; School Sanitation Clubs (Zero PII)</h2>
           </div>
-          <span className="rounded-full bg-[#AEEDCB]/45 px-2.5 py-0.5 text-[11px] font-semibold text-[#193B33]">
+          <span className="rounded-full bg-[#F59E0B]/45 px-2.5 py-0.5 text-[11px] font-semibold text-[#111317]">
             Track 1 · Voluntary rPET
           </span>
         </div>
 
-        <div className="mt-3 divide-y divide-[#193B33]/10">
+        <div className="mt-3 divide-y divide-[#111317]/10">
           {clubs.map((club) => (
             <div key={club.club_code} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs">
               <div>
@@ -109,28 +109,28 @@ export default function SanitationClubsPanel({ refreshKey = 0 }: { refreshKey?: 
                       href={club.website_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#306D52] hover:underline"
+                      className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#D97706] hover:underline"
                     >
                       Site <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
                 </div>
-                <p className="text-[11px] text-[#193B33]/65">
+                <p className="text-[11px] text-[#111317]/65">
                   {club.institution} &middot; ID: <span className="font-mono">{club.club_code}</span>
                 </p>
               </div>
               <div className="text-right">
-                <div className="text-sm font-extrabold text-[#306D52]">
+                <div className="text-sm font-extrabold text-[#D97706]">
                   {club.verified_bottle_count} PET
                 </div>
-                <div className="text-[11px] text-[#193B33]/65">{club.est_pet_kg} kg est.</div>
+                <div className="text-[11px] text-[#111317]/65">{club.est_pet_kg} kg est.</div>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#F2F9F5] p-3 text-[11px] text-[#193B33]/80">
-          <Waves className="mt-0.5 h-4 w-4 shrink-0 text-[#306D52]" />
+        <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#F2F9F5] p-3 text-[11px] text-[#111317]/80">
+          <Waves className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
           <p>
             Track 1 PET batches align with coastal ocean-bound rPET traceability standards (modeled
             on{' '}
@@ -147,23 +147,23 @@ export default function SanitationClubsPanel({ refreshKey = 0 }: { refreshKey?: 
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[#306D52]/20 bg-white p-5 text-[#193B33] shadow-sm">
+      <section className="rounded-2xl border border-[#D97706]/20 bg-white p-5 text-[#111317] shadow-sm">
         <div className="flex items-center gap-2">
-          <Trash2 className="h-5 w-5 text-[#306D52]" />
+          <Trash2 className="h-5 w-5 text-[#D97706]" />
           <h2 className="text-base font-bold">UG Makerspace Frugal Digital Drop Bins</h2>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {bins.map((bin) => (
-            <div key={bin.bin_code} className="rounded-xl border border-[#193B33]/10 bg-[#F7FAF8] p-3 text-xs">
+            <div key={bin.bin_code} className="rounded-xl border border-[#111317]/10 bg-[#F7FAF8] p-3 text-xs">
               <div className="font-bold">{bin.location_label}</div>
-              <div className="mt-0.5 font-mono text-[10px] text-[#193B33]/65">{bin.bin_code}</div>
+              <div className="mt-0.5 font-mono text-[10px] text-[#111317]/65">{bin.bin_code}</div>
               <div className="mt-2 flex items-center justify-between text-[11px]">
                 <span>Ultrasonic Fill</span>
-                <span className="font-bold text-[#306D52]">{bin.fill_pct}%</span>
+                <span className="font-bold text-[#D97706]">{bin.fill_pct}%</span>
               </div>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#193B33]/10">
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#111317]/10">
                 <div
-                  className="h-full rounded-full bg-[#306D52]"
+                  className="h-full rounded-full bg-[#D97706]"
                   style={{ width: `${Math.min(100, Math.max(0, Number(bin.fill_pct) || 0))}%` }}
                 />
               </div>

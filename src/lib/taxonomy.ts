@@ -25,6 +25,8 @@ export type MaterialClassId =
   | 'UNLINED_AGRI_FIBER'
   | 'NATURAL_LEAF_LINER'
   | 'COCONUT_HUSK_BRIQUETTE'
+  | 'PALM_KERNEL_SHELL'
+  | 'PALM_EFB_FIBER'
   | 'ALUMINIUM_FOIL_TRAY'
   | 'THIN_LDPE_BAG'
   | 'REUSABLE_CONTAINER'
@@ -103,6 +105,24 @@ export const MATERIALS: Record<MaterialClassId, MaterialSpec> = {
     dispatchable: true,
     prepGuidance:
       'Keep dry and plastic-free; routes to Old Fadama briquette presses & CarbonIQ Edge commercial grill MRV.',
+    category: 'household',
+  },
+  PALM_KERNEL_SHELL: {
+    id: 'PALM_KERNEL_SHELL',
+    displayName: 'Palm Kernel Shells (PKS — Briquette / Biochar)',
+    stream: 'ORGANIC_BSF',
+    dispatchable: true,
+    prepGuidance:
+      'High-density oil-mill shells (~16-19 MJ/kg). Keep free of plastic sachets/cutlery; routes to PKS briquette presses & Edge CH-02 grill MRV.',
+    category: 'household',
+  },
+  PALM_EFB_FIBER: {
+    id: 'PALM_EFB_FIBER',
+    displayName: 'Palm Empty Fruit Bunches (EFB — Post-EPS Pulp)',
+    stream: 'ORGANIC_BSF',
+    dispatchable: true,
+    prepGuidance:
+      'Clean fibrous stalks for molded unlined post-Styrofoam takeaway packs, mushroom substrate, or briquette binder. Strip all plastic contaminants.',
     category: 'household',
   },
   ALUMINIUM_FOIL_TRAY: {

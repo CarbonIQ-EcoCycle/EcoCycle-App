@@ -170,10 +170,16 @@ export default function FieldAuditAddons({
           <Flame className="h-3.5 w-3.5 text-[#D97706]" />
           <span>Commercial Grill / Restaurant Kiosk Node (Briquettes + Bulk PET Loop)</span>
         </label>
-        {materialClass === 'COCONUT_HUSK_BRIQUETTE' && (
+        {(materialClass === 'COCONUT_HUSK_BRIQUETTE' || materialClass === 'PALM_KERNEL_SHELL') && (
           <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E]">
             <AlertTriangle className="h-3.5 w-3.5" />
-            Stage-2 HX711 weighbridge lock unlocks CarbonIQ Edge CH-02 Briquette MRV.
+            Stage-2 HX711 weighbridge lock unlocks CarbonIQ Edge CH-02 Briquette MRV (PKS / Coconut blend).
+          </p>
+        )}
+        {materialClass === 'PALM_EFB_FIBER' && (
+          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E]">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            Routes to unlined post-2027 EPS takeaway pulp mills or briquette binder (Stage-2 weighed).
           </p>
         )}
       </div>

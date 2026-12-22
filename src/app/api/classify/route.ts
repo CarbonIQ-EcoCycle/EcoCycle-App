@@ -53,7 +53,7 @@ function extractJsonPayload(rawText: string): Record<string, unknown> {
 
 function buildHouseholdPrompt(): string {
   return `You are a waste & packaging classification specialist operating in Accra, Ghana and EU CBAM scrap verification.
-Classify the primary item in this photo into EXACTLY ONE of these 13 enum IDs:
+Classify the primary item in this photo into EXACTLY ONE of these 15 enum IDs:
 ${HOUSEHOLD_CLASSES.join(', ')}
 
 Rules:
@@ -62,7 +62,9 @@ Rules:
 - LINED_PAPER_CARTON: paperboard food box/cup with glossy wax or thin plastic moisture barrier.
 - UNLINED_AGRI_FIBER: matte fibrous bagasse, sugarcane pulp, or plain unlined plant fiber container.
 - NATURAL_LEAF_LINER: fresh plantain or waakye leaf lining a meal or clay asanka bowl.
-- COCONUT_HUSK_BRIQUETTE: dry coconut husks, shells, or pressed biomass briquette feedstock.
+- COCONUT_HUSK_BRIQUETTE: dry coconut husks, shells, or pressed coconut briquette feedstock.
+- PALM_KERNEL_SHELL: hard dark-brown/black cracked oil-palm nut shells (PKS) from palm oil mills for high-heat briquettes or biochar.
+- PALM_EFB_FIBER: fibrous stripped oil-palm empty fruit bunches (EFB) used for molded unlined post-Styrofoam takeaway pulp or briquettes.
 - ALUMINIUM_FOIL_TRAY: disposable foil takeaway pan or bundled clean foil.
 - THIN_LDPE_BAG: thin polythene ("rubber") takeaway bag or sachet water film.
 - REUSABLE_CONTAINER: intact reusable bowl, mug, tiffin, stainless steel, glass, glazed/unglazed ceramic, porcelain, or intact melamine tableware.
@@ -73,7 +75,7 @@ Set "isGlossyOrAmbiguousBowl": true if the item is a rigid, glossy, opaque bowl,
 
 Return ONLY valid JSON with keys:
 {
-  "predictedClass": "<ONE_OF_THE_13_IDS>",
+  "predictedClass": "<ONE_OF_THE_15_IDS>",
   "confidence": 0.0,
   "isGlossyOrAmbiguousBowl": false,
   "reasoning": "<one concise sentence naming the detected material, e.g. ceramic, melamine, PET, etc.>"

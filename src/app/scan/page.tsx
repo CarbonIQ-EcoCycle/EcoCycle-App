@@ -560,7 +560,7 @@ export default function ScanPage() {
             <p className="mt-1 text-xs leading-relaxed text-white/80 sm:text-sm">
               {scanMode === 'auto'
                 ? 'VIN-linked dismantling logs with DOT tyre OCR, 2027 EU Battery QR reads, EPA ULAB safety checks, and pure CBAM metal sorting.'
-                : '13-class plastic, leaf, briquette, post-Styrofoam & CBAM metal sorting with ceramic/melamine checks and automatic Phase 2 dataset collection.'}
+                : '15-class plastic, leaf, briquette, post-Styrofoam & CBAM metal sorting with ceramic/melamine checks and automatic Phase 2 dataset collection.'}
             </p>
           </div>
           {previewUrl && (
@@ -838,7 +838,7 @@ export default function ScanPage() {
             >
               {scanMode === 'auto'
                 ? 'Verified Automotive Component Class'
-                : 'Verified Material Class (13-Class Taxonomy)'}
+                : 'Verified Material Class (15-Class Taxonomy)'}
             </label>
             {isHumanCorrection && (
               <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-bold text-[#111317]">

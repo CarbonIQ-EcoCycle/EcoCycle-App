@@ -82,7 +82,7 @@ export default function DatasetFlywheelCard({
               </h3>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#111317]">
                 <Sparkles className="h-2.5 w-2.5" />
-                13-Class Dataset
+                15-Class Dataset
               </span>
             </div>
             <p className="mt-0.5 text-xs text-[#57534E]">
@@ -180,7 +180,7 @@ export default function DatasetFlywheelCard({
           ) : (
             <>
               <ChevronDown className="h-3.5 w-3.5" />
-              View 13-class counts
+              View 15-class counts
             </>
           )}
         </button>

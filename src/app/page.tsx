@@ -42,6 +42,16 @@ const WORKFLOWS = [
     icon: Scale,
   },
   {
+    step: '05',
+    href: '/gold',
+    title: 'Galamsey-Free Gold & Jewellery (GF-GAM)',
+    subtitle: 'Act 1140 GoldBod 4-Gate Bench Mass-Balance',
+    description:
+      'Enforce concession geofencing, mercury-free assay, gram-for-gram jeweller mass balance, and zero-PII buyer passports (isolated from EU CBAM).',
+    badge: '4-Gate Au Lock',
+    icon: ShieldCheck,
+  },
+  {
     step: '04',
     href: '/dashboard',
     title: 'Impact & Policy Dashboard',

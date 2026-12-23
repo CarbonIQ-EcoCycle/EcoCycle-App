@@ -88,6 +88,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/gold"
+              title="Ghana GF-GAM: Galamsey-Free Jewellery & Bench Mass-Balance"
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-500/50 bg-amber-500/15 px-2.5 py-1 font-mono text-[11px] font-bold text-amber-300 hover:bg-amber-500/25 whitespace-nowrap transition"
+            >
+              <span>Clean Gold</span>
+            </Link>
+
             <a
               href="https://carboniq-edge.vercel.app"
               target="_blank"

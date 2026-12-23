@@ -32,6 +32,7 @@ export interface HallmarkedPiece {
   fineness: FinenessGrade;
   pureGoldConsumedGrams: number;
   alloyAddedGrams: number;
+  benchFilingsGrams: number;
   districtOrOrigin: string;
   auditorId: string;
   sha256Seal: string;

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -11,6 +11,9 @@ import {
   Scale,
   ShieldAlert,
   ShieldCheck,
+  Database,
+  RefreshCw,
+  Search,
   Unlock,
 } from 'lucide-react';
 import {
@@ -24,6 +27,12 @@ import {
   type GoldBodCategory,
   type HallmarkedPiece,
 } from '@/lib/cleanGoldLedger';
+import {
+  fetchGoldLedger,
+  persistBenchHallmark,
+  updateGoldLotFlags,
+  verifyPublicPassport,
+} from '@/lib/goldBridge';
 
 export default function CleanGoldProvenancePage() {
   const [lots, setLots] = useState<CleanGoldLot[]>(SEED_GOLD_LOTS);
@@ -34,11 +43,34 @@ export default function CleanGoldProvenancePage() {
   const [itemName, setItemName] = useState('18K Adinkra Signet Ring');
   const [grossGrams, setGrossGrams] = useState<number>(12.0);
   const [fineness, setFineness] = useState<FinenessGrade>(750);
-  const [benchFilingsGrams, setBenchFilingsGrams] = useState<number>(1.25);
+  const [benchFilingsGrams, setBenchFilingsGrams] = useState<number>(0.25);
 
   const [mintedPieces, setMintedPieces] = useState<HallmarkedPiece[]>([]);
   const [activePassport, setActivePassport] = useState<HallmarkedPiece | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [ledgerMode, setLedgerMode] = useState<'supabase-live' | 'local-demo'>('local-demo');
+  const [syncing, setSyncing] = useState<boolean>(false);
+  const [minting, setMinting] = useState<boolean>(false);
+  const [lookupId, setLookupId] = useState<string>('');
+
+  const loadFromSupabase = useCallback(async () => {
+    setSyncing(true);
+    try {
+      const res = await fetchGoldLedger();
+      setLots(res.lots);
+      setMintedPieces(res.pieces);
+      setLedgerMode(res.mode);
+      if (res.pieces.length > 0) {
+        setActivePassport((cur) => cur ?? res.pieces[0]);
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadFromSupabase();
+  }, [loadFromSupabase]);
 
   const activeLot = useMemo(
     () => lots.find((l) => l.lotId === selectedLotId) ?? lots[0],
@@ -50,7 +82,7 @@ export default function CleanGoldProvenancePage() {
       Number(
         mintedPieces
           .filter((p) => p.lotId === activeLot.lotId)
-          .reduce((acc, p) => acc + p.pureGoldConsumedGrams, 0)
+          .reduce((acc, p) => acc + p.pureGoldConsumedGrams + (p.benchFilingsGrams ?? 0), 0)
           .toFixed(3)
       ),
     [mintedPieces, activeLot.lotId]
@@ -73,12 +105,17 @@ export default function CleanGoldProvenancePage() {
     Math.round(((usedPureForLot + benchFilingsGrams) / Math.max(0.01, activeLot.inputPureGoldGrams)) * 100)
   );
 
-  function toggleLotFlag(
+  async function toggleLotFlag(
     field: 'forestReserveOverlap' | 'riverBufferClear' | 'sentinelTurbidityClear' | 'independentAuditSigned'
   ) {
+    const nextVal = !activeLot[field];
     setLots((prev) =>
-      prev.map((l) => (l.lotId === activeLot.lotId ? { ...l, [field]: !l[field] } : l))
+      prev.map((l) => (l.lotId === activeLot.lotId ? { ...l, [field]: nextVal } : l))
     );
+    const res = await updateGoldLotFlags(activeLot.lotId, { [field]: nextVal });
+    if (res.synced) {
+      setStatusMsg(`Updated ${activeLot.lotId} (${field} = ${String(nextVal)}) in Supabase.`);
+    }
   }
 
   async function handleMintHallmark() {
@@ -106,17 +143,29 @@ export default function CleanGoldProvenancePage() {
       fineness,
       pureGoldConsumedGrams: pureConsumed,
       alloyAddedGrams: alloyAdded,
+      benchFilingsGrams,
       districtOrOrigin: activeLot.district,
       auditorId: activeLot.independentAuditorId,
       sha256Seal,
       mintedAt,
     };
 
-    setMintedPieces((prev) => [piece, ...prev]);
-    setActivePassport(piece);
-    setStatusMsg(
-      `Hallmark ${passportId} minted (${pureConsumed.toFixed(3)} g pure gold deducted from ${activeLot.lotId}).`
-    );
+    setMinting(true);
+    try {
+      const saved = await persistBenchHallmark(piece);
+      if (!saved.ok) {
+        setStatusMsg(`DB 4-GATE TRIGGER REJECTED: ${saved.error ?? 'Unknown error'}`);
+        return;
+      }
+      setMintedPieces((prev) => [piece, ...prev]);
+      setActivePassport(piece);
+      setLedgerMode(saved.mode);
+      setStatusMsg(
+        `Hallmark ${passportId} persisted (${saved.mode}) — ${pureConsumed.toFixed(3)} g Au + ${benchFilingsGrams.toFixed(2)} g filings deducted from ${activeLot.lotId}.`
+      );
+    } finally {
+      setMinting(false);
+    }
   }
 
   return (
@@ -135,9 +184,25 @@ export default function CleanGoldProvenancePage() {
               Enforces the 4-Gate Multiplicative Lock (Geofence &times; Mercury-Free &times; Gram-for-Gram Mass Balance &times; Independent Audit) so illicit gold cannot be melted into Made-in-Ghana hallmarked jewellery. Strictly isolated from EU CBAM scrap metals and GS1 603 plastic EPR.
             </p>
           </div>
-          <span className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 font-mono text-[11px] font-bold text-amber-300">
-            I_clean = I_geo &middot; I_Hg &middot; I_mass &middot; I_audit
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-bold ${
+              ledgerMode === 'supabase-live'
+                ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
+                : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+            }`}>
+              <Database className="h-3.5 w-3.5" />
+              {ledgerMode === 'supabase-live' ? 'SUPABASE LIVE' : 'LOCAL DEMO'}
+            </span>
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => void loadFromSupabase()}
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1.5 font-mono text-[11px] font-bold text-stone-200 hover:border-amber-400 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              Sync
+            </button>
+          </div>
         </div>
       </section>
 
@@ -360,7 +425,7 @@ export default function CleanGoldProvenancePage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[#D6D3CD] bg-white px-3 py-2">
             <label className="font-mono text-[11px] font-bold text-[#57534E]">
-              Verified Bench Filings / Scrap Loss (g):
+              Per-Piece Bench Filings / Scrap Loss (g):
             </label>
             <input
               type="number"
@@ -394,7 +459,7 @@ export default function CleanGoldProvenancePage() {
 
           <button
             type="button"
-            disabled={gate.iCleanGold !== 1}
+            disabled={gate.iCleanGold !== 1 || minting}
             onClick={() => void handleMintHallmark()}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#111317] px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-[#27272A] disabled:opacity-40"
           >
@@ -426,6 +491,34 @@ export default function CleanGoldProvenancePage() {
                 ZERO MINER PII
               </span>
             </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const res = await verifyPublicPassport(lookupId);
+                if (res.piece) {
+                  setActivePassport(res.piece);
+                  setStatusMsg(`Verified ${res.piece.passportId} live from v_public_gold_passport.`);
+                } else if (res.error) {
+                  setStatusMsg(res.error);
+                }
+              }}
+              className="mt-3 flex gap-2"
+            >
+              <input
+                value={lookupId}
+                onChange={(e) => setLookupId(e.target.value.toUpperCase())}
+                placeholder="Verify GH-GOLD-XXXXXX live..."
+                className="flex-1 rounded-lg border border-stone-700 bg-[#0A0C10] px-2.5 py-1.5 font-mono text-xs text-white placeholder:text-stone-500 focus:border-amber-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 font-mono text-xs font-extrabold text-[#111317] hover:bg-amber-400"
+              >
+                <Search className="h-3.5 w-3.5" />
+                Verify
+              </button>
+            </form>
 
             {activePassport ? (
               <div className="mt-4 space-y-3 font-mono text-xs">

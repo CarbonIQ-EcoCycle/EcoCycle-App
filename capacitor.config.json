@@ -2,9 +2,17 @@
   "appId": "com.ecocycle.app",
   "appName": "EcoCycle",
   "webDir": "public",
-  "backgroundColor": "#193B33",
+  "backgroundColor": "#111317",
   "server": {
     "url": "https://eco-cycle-app-iota.vercel.app",
-    "cleartext": false
+    "cleartext": false,
+    "allowNavigation": [
+      "eco-cycle-app-iota.vercel.app",
+      "*.supabase.co"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#111317",
+    "allowMixedContent": false
   }
 }

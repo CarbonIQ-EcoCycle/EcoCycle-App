@@ -22,44 +22,75 @@ jobs:
 
       - uses: android-actions/setup-android@v4
 
-      - name: Accept all Android SDK licenses
+      - name: Accept Android SDK licenses non-interactively
         run: |
-          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          mkdir -p "$SDK_DIR/licenses"
-          yes | sdkmanager --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          elif [ -x "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          fi
 
-      - name: Install dependencies & add Capacitor Android
+      - name: Install Capacitor 8.6.3 (CVE-2026-103922 patched) & add Android
         run: |
-          npm ci || npm install
-          npm install @capacitor/android
+          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+          npm install --no-save --legacy-peer-deps @capacitor/core@8.6.3 @capacitor/cli@8.6.3 @capacitor/android@8.6.3
           mkdir -p public
+          if [ ! -f public/index.html ]; then
+            printf '<!doctype html><html><body style="background:#111317;color:#fff;font-family:sans-serif">Loading EcoCycle...</body></html>\n' > public/index.html
+          fi
+          rm -rf android
           npx cap add android
-          if [ -f android/app/src/main/AndroidManifest.xml ] && ! grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml; then
-            sed -i '/<uses-permission android:name="android.permission.INTERNET"/a \    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
-          fi
 
-      - name: Apply EcoCycle App Icons, Splash Screen & Deep Forest Theme
+      - name: Apply permissions, launcher icons, splash & dark status bar
         run: |
-          npx --yes @capacitor/assets generate --android \
-            --iconBackgroundColor '#193B33' \
-            --iconBackgroundColorDark '#193B33' \
-            --splashBackgroundColor '#193B33' \
-            --splashBackgroundColorDark '#193B33'
-          if [ -f android/app/src/main/res/values/styles.xml ]; then
-            sed -i 's/<item name="colorPrimary">.*<\/item>/<item name="colorPrimary">#193B33<\/item>/' android/app/src/main/res/values/styles.xml || true
-            sed -i 's/<item name="colorPrimaryDark">.*<\/item>/<item name="colorPrimaryDark">#193B33<\/item>/' android/app/src/main/res/values/styles.xml || true
-            sed -i 's/<item name="colorAccent">.*<\/item>/<item name="colorAccent">#306D52<\/item>/' android/app/src/main/res/values/styles.xml || true
-          fi
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          grep -q "android.permission.ACCESS_NETWORK_STATE" "$MANIFEST" || sed -i '/android.permission.INTERNET/a \    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />' "$MANIFEST"
+          grep -q "android.permission.CAMERA" "$MANIFEST" || sed -i '/android.permission.INTERNET/a \    <uses-permission android:name="android.permission.CAMERA" />' "$MANIFEST"
+          # Copy generated launcher icons across all Android densities
+          for D in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "android/app/src/main/res/mipmap-$D"
+            cp "android-assets/mipmap-$D/ic_launcher.png" "android/app/src/main/res/mipmap-$D/ic_launcher.png"
+            cp "android-assets/mipmap-$D/ic_launcher.png" "android/app/src/main/res/mipmap-$D/ic_launcher_round.png"
+            cp "android-assets/mipmap-$D/ic_launcher_foreground.png" "android/app/src/main/res/mipmap-$D/ic_launcher_foreground.png"
+          done
+
+          # Replace splash screens across all drawable folders
+          find android/app/src/main/res -name "splash.png" -exec cp android-assets/splash.png {} \;
+          mkdir -p android/app/src/main/res/drawable && cp android-assets/splash.png android/app/src/main/res/drawable/splash.png
+
+          # Set adaptive icon background & status bar theme color
+          cat > android/app/src/main/res/values/ic_launcher_background.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#111317</color>
+          </resources>
+          EOF
+
+          cat > android/app/src/main/res/values/colors.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="colorPrimary">#111317</color>
+              <color name="colorPrimaryDark">#111317</color>
+              <color name="colorAccent">#D97706</color>
+          </resources>
+          EOF
+
           npx cap sync android
 
-      - name: Compile standalone APK
+      - name: Compile debug APK & SHA-256 checksum
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          mkdir -p ../apk-dist
+          cp app/build/outputs/apk/debug/app-debug.apk "../apk-dist/ecocycle-debug.apk"
+          cd ../apk-dist
+          sha256sum "ecocycle-debug.apk" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
-      - name: Upload tap-to-install APK
+      - name: Upload tap-to-install APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ecocycle-android-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk-dist/

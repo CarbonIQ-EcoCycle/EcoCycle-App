@@ -15,7 +15,7 @@ const WORKFLOWS = [
     step: '01',
     href: '/scan',
     title: 'Household & Auditor Scanner',
-    subtitle: 'AI 15-Class Vision + GS1 603 & Briquettes',
+    subtitle: 'AI 17-Class Vision + GS1 603 & Briquettes',
     description:
       'Snap recyclables or takeaway packs, verify glossy bowls via melamine disambiguation, and list loads for roaming collectors.',
     badge: 'Gemini Vision',
@@ -112,7 +112,7 @@ export default function HomePage() {
         <div className="rounded-2xl border border-[#D6D3CD] bg-white p-3.5 shadow-sm">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#D97706]">
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            <span>15 Classes</span>
+            <span>17 Classes</span>
           </div>
           <p className="mt-1 text-[11px] text-[#57534E] sm:text-xs">
             Plastics, leaves, briquettes &amp; metals

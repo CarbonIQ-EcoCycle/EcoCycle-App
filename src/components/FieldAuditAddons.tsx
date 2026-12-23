@@ -1,5 +1,7 @@
 'use client';
 
+import MaterialActionTabs from '@/components/MaterialActionTabs';
+
 import React from 'react';
 import { AlertTriangle, Barcode, CheckCircle2, Flame, ShieldAlert } from 'lucide-react';
 import {
@@ -183,6 +185,8 @@ export default function FieldAuditAddons({
           </p>
         )}
       </div>
+    
+      <MaterialActionTabs materialClass={materialClass} />
     </div>
   );
 }

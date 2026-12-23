@@ -113,7 +113,8 @@ export function evaluateOrganicContamination(
     materialClass === 'UNLINED_AGRI_FIBER' ||
     materialClass === 'COCONUT_HUSK_BRIQUETTE' ||
     materialClass === 'PALM_KERNEL_SHELL' ||
-    materialClass === 'PALM_EFB_FIBER';
+    materialClass === 'PALM_EFB_FIBER' ||
+    materialClass === 'RESPONSIBLE_TIMBER_KRAFT';
   const blockers = accessories.filter((a) => ACCESSORY_CONTAMINANTS[a].breaksBsfOrganic);
   return { isOrganicVessel, isContaminated: isOrganicVessel && blockers.length > 0, blockers };
 }

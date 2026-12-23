@@ -27,6 +27,8 @@ export type MaterialClassId =
   | 'COCONUT_HUSK_BRIQUETTE'
   | 'PALM_KERNEL_SHELL'
   | 'PALM_EFB_FIBER'
+  | 'GLASS_BOTTLE_CULLET'
+  | 'RESPONSIBLE_TIMBER_KRAFT'
   | 'ALUMINIUM_FOIL_TRAY'
   | 'THIN_LDPE_BAG'
   | 'REUSABLE_CONTAINER'
@@ -123,6 +125,24 @@ export const MATERIALS: Record<MaterialClassId, MaterialSpec> = {
     dispatchable: true,
     prepGuidance:
       'Clean fibrous stalks for molded unlined post-Styrofoam takeaway packs, mushroom substrate, or briquette binder. Strip all plastic contaminants.',
+    category: 'household',
+  },
+  GLASS_BOTTLE_CULLET: {
+    id: 'GLASS_BOTTLE_CULLET',
+    displayName: 'Glass Bottles & Cullet (Return / Granulate / Fence Safety)',
+    stream: 'NON_RECYCLABLE_RESIDUAL',
+    dispatchable: true,
+    prepGuidance:
+      'Keep intact beverage bottles for crate deposit return. Granulate broken glass into terrazzo/paving cullet (wear thick gloves & goggles if reusing shards on cemented walls).',
+    category: 'household',
+  },
+  RESPONSIBLE_TIMBER_KRAFT: {
+    id: 'RESPONSIBLE_TIMBER_KRAFT',
+    displayName: 'Responsibly Sourced Timber / Kraft Pack (FLEGT-VPA / FSC)',
+    stream: 'ORGANIC_BSF',
+    dispatchable: true,
+    prepGuidance:
+      'Legal FLEGT-VPA / FSC kraft bags, paper boxes, or wooden cutlery replacing Olonka/Apapaye rubber & EPS. Bundle clean dry kraft flat or compost unlined soiled paper.',
     category: 'household',
   },
   ALUMINIUM_FOIL_TRAY: {

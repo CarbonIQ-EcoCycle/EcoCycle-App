@@ -53,7 +53,7 @@ function extractJsonPayload(rawText: string): Record<string, unknown> {
 
 function buildHouseholdPrompt(): string {
   return `You are a waste & packaging classification specialist operating in Accra, Ghana and EU CBAM scrap verification.
-Classify the primary item in this photo into EXACTLY ONE of these 15 enum IDs:
+Classify the primary item in this photo into EXACTLY ONE of these 17 enum IDs:
 ${HOUSEHOLD_CLASSES.join(', ')}
 
 Rules:
@@ -65,6 +65,9 @@ Rules:
 - COCONUT_HUSK_BRIQUETTE: dry coconut husks, shells, or pressed coconut briquette feedstock.
 - PALM_KERNEL_SHELL: hard dark-brown/black cracked oil-palm nut shells (PKS) from palm oil mills for high-heat briquettes or biochar.
 - PALM_EFB_FIBER: fibrous stripped oil-palm empty fruit bunches (EFB) used for molded unlined post-Styrofoam takeaway pulp or briquettes.
+- GLASS_BOTTLE_CULLET: whole or broken glass beverage/beer/sobolo bottles, jars, or glass shards/cullet (advise crate return, terrazzo granulation, or gloved safety if used on cemented walls).
+- RESPONSIBLE_TIMBER_KRAFT: kraft paper takeaway bags, cardboard food boxes, wooden cutlery, or timber food crates (FLEGT-VPA / FSC legal timber alternatives to polythene rubber).
+Recognize Ghanaian market packaging terms when visible or described: "rubber" / "polythene bags bundle", size tiers ("margarine", "half", "olonka", "apapaye"), and bulk units ("bundle", "sack", "bay").
 - ALUMINIUM_FOIL_TRAY: disposable foil takeaway pan or bundled clean foil.
 - THIN_LDPE_BAG: thin polythene ("rubber") takeaway bag or sachet water film.
 - REUSABLE_CONTAINER: intact reusable bowl, mug, tiffin, stainless steel, glass, glazed/unglazed ceramic, porcelain, or intact melamine tableware.
@@ -75,7 +78,7 @@ Set "isGlossyOrAmbiguousBowl": true if the item is a rigid, glossy, opaque bowl,
 
 Return ONLY valid JSON with keys:
 {
-  "predictedClass": "<ONE_OF_THE_15_IDS>",
+  "predictedClass": "<ONE_OF_THE_17_IDS>",
   "confidence": 0.0,
   "isGlossyOrAmbiguousBowl": false,
   "reasoning": "<one concise sentence naming the detected material, e.g. ceramic, melamine, PET, etc.>"

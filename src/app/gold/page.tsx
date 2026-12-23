@@ -33,6 +33,7 @@ import {
   updateGoldLotFlags,
   verifyPublicPassport,
 } from '@/lib/goldBridge';
+import QRCode from 'qrcode';
 
 export default function CleanGoldProvenancePage() {
   const [lots, setLots] = useState<CleanGoldLot[]>(SEED_GOLD_LOTS);
@@ -52,6 +53,7 @@ export default function CleanGoldProvenancePage() {
   const [syncing, setSyncing] = useState<boolean>(false);
   const [minting, setMinting] = useState<boolean>(false);
   const [lookupId, setLookupId] = useState<string>('');
+  const [passportQrUrl, setPassportQrUrl] = useState<string | null>(null);
 
   const loadFromSupabase = useCallback(async () => {
     setSyncing(true);
@@ -71,6 +73,49 @@ export default function CleanGoldProvenancePage() {
   useEffect(() => {
     void loadFromSupabase();
   }, [loadFromSupabase]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const q = new URLSearchParams(window.location.search).get('verify');
+    if (!q) return;
+    const clean = q.trim().toUpperCase();
+    setLookupId(clean);
+    void verifyPublicPassport(clean).then((res) => {
+      if (res.piece) {
+        setActivePassport(res.piece);
+        setStatusMsg(`QR Verified ${res.piece.passportId} live from v_public_gold_passport.`);
+      } else if (res.error) {
+        setStatusMsg(res.error);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!activePassport) {
+      setPassportQrUrl(null);
+      return;
+    }
+    const origin =
+      typeof window !== 'undefined' && window.location.origin
+        ? window.location.origin
+        : 'https://eco-cycle-app-iota.vercel.app';
+    const verifyUrl = `${origin}/gold?verify=${encodeURIComponent(activePassport.passportId)}`;
+    let cancelled = false;
+    QRCode.toDataURL(verifyUrl, {
+      width: 176,
+      margin: 1,
+      color: { dark: '#111317', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (!cancelled) setPassportQrUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setPassportQrUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activePassport]);
 
   const activeLot = useMemo(
     () => lots.find((l) => l.lotId === selectedLotId) ?? lots[0],
@@ -560,6 +605,33 @@ export default function CleanGoldProvenancePage() {
                     <p className="break-all text-[11px] text-amber-300">{activePassport.sha256Seal}</p>
                   </div>
                 </div>
+                {passportQrUrl && (
+                  <div className="flex items-center gap-3 rounded-xl border border-stone-800 bg-[#0A0C10] p-3">
+                    <img
+                      src={passportQrUrl}
+                      alt={`QR Passport ${activePassport.passportId}`}
+                      className="h-24 w-24 shrink-0 rounded-lg bg-white p-1"
+                    />
+                    <div className="space-y-1.5 text-[11px]">
+                      <p className="font-bold text-white">Scannable Buyer QR (Offline)</p>
+                      <p className="font-sans text-stone-400">
+                        Scan with any phone camera to auto-verify this hallmark against the PII-free GoldBod ledger.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const url = `${window.location.origin}/gold?verify=${encodeURIComponent(activePassport.passportId)}`;
+                          void navigator.clipboard?.writeText(url);
+                          setStatusMsg(`Copied verification link for ${activePassport.passportId}.`);
+                        }}
+                        className="rounded border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-300 hover:bg-amber-500/25"
+                      >
+                        Copy Verify Link
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center gap-1.5 text-[11px] text-sky-300">
                   <ShieldCheck className="h-4 w-4 shrink-0" />
                   Verified Galamsey-Free &amp; OECD Due-Diligence Ready

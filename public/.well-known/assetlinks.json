@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ecocycle.app",
+      "sha256_cert_fingerprints": [
+        "C3:2F:DB:DA:BF:C4:77:7F:F1:E3:37:BC:85:94:9E:16:93:B9:50:7E:20:7A:08:AD:A1:B8:9C:2D:75:6C:B5:6E"
+      ]
+    }
+  }
+]

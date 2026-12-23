@@ -1,0 +1,6 @@
+android
+android-assets
+apk-dist
+play-dist
+*.jks
+*.keystore

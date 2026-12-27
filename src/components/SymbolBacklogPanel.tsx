@@ -7,98 +7,135 @@ const SYMBOL_KEYS = Object.keys(SYMBOL_BACKLOG_REGISTRY);
 
 export default function SymbolBacklogPanel() {
   const [selectedCode, setSelectedCode] = useState<string>("PAP 21");
-  const entry: SymbolBacklogEntry = SYMBOL_BACKLOG_REGISTRY[selectedCode];
+  const [searchTerm, setSearchTerm] = useState<string>("");
+
+  const filteredKeys = SYMBOL_KEYS.filter((k) => {
+    if (!searchTerm.trim()) return true;
+    const item = SYMBOL_BACKLOG_REGISTRY[k];
+    const q = searchTerm.trim().toLowerCase();
+    return (
+      item.symbolCode.toLowerCase().includes(q) ||
+      item.materialName.toLowerCase().includes(q)
+    );
+  });
+
+  const entry: SymbolBacklogEntry =
+    SYMBOL_BACKLOG_REGISTRY[selectedCode] ?? SYMBOL_BACKLOG_REGISTRY["PAP 21"];
 
   return (
-    <section className="rounded-xl border border-stone-300 bg-white p-5 text-[#111317] shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-4">
-        <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#D97706]">
-            CO2 E.D.G.E. // CIRCULAR â€” OFFLINE O(1) SYMBOL BACKLOG
-          </p>
-          <h2 className="mt-1 text-xl font-bold text-[#111317]">
-            Standard Packaging Symbols, UG Department Demand &amp; Psycho-Education
-          </h2>
-        </div>
-        <span className="rounded bg-[#111317] px-2.5 py-1 font-mono text-xs text-white">
-          0 GPU / 100% OFFLINE
-        </span>
-      </div>
-
-      {/* Symbol Selector Pills */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {SYMBOL_KEYS.map((code) => (
-          <button
-            key={code}
-            type="button"
-            onClick={() => setSelectedCode(code)}
-            className={`rounded-md border px-3 py-1.5 font-mono text-xs font-semibold transition ${
-              selectedCode === code
-                ? "border-[#111317] bg-[#111317] text-white"
-                : "border-stone-300 bg-[#F7F6F2] text-[#111317] hover:border-stone-500"
-            }`}
-          >
-            {code}
-          </button>
-        ))}
-      </div>
-
-      {/* Selected Symbol Card */}
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-stone-200 bg-[#F7F6F2] p-4">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-xs font-bold uppercase text-[#1D4ED8]">
-              {entry.symbolCode} &bull; {entry.stream}
-            </span>
+    <div className="space-y-5">
+      {/* MTN MoMo-Style Executive Hero Card */}
+      <section className="edge-hero-card p-5 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#FFCC05]">
+              CO2 E.D.G.E. &middot; Offline O(1) Circular Intelligence
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-white md:text-3xl">
+              Packaging Symbols &amp; UG Campus Demand
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-[#CCDCE3]">
+              Instant zero-cloud upcycling tips, verified University of Ghana department demand, and behavioral sustainability guidance.
+            </p>
           </div>
-          <h3 className="mt-1 text-base font-bold text-[#111317]">{entry.materialName}</h3>
+          <a href="/scan" className="edge-btn-gold">
+            Open Scanner
+          </a>
+        </div>
 
-          <div className="mt-3">
-            <p className="font-mono text-[11px] font-bold uppercase text-stone-600">
+        {/* Search Input + Quick Symbol Tiles */}
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Filter symbol or material (e.g. PAP 21, GL 70, PET 01)..."
+            className="h-11 flex-1 rounded-lg border border-white/20 bg-white px-3.5 text-sm text-[#242424] placeholder:text-[#707070] focus:border-[#FFCC05] focus:outline-none"
+          />
+          <span className="inline-flex h-11 items-center justify-center rounded-lg border border-white/20 bg-white/10 px-4 text-xs font-semibold text-white">
+            0 GPU &middot; Works Offline
+          </span>
+        </div>
+      </section>
+
+      {/* Symbol Tile Bar */}
+      <div className="flex flex-wrap gap-2">
+        {filteredKeys.map((code) => {
+          const active = selectedCode === code;
+          return (
+            <button
+              key={code}
+              type="button"
+              onClick={() => setSelectedCode(code)}
+              className={`min-h-[40px] rounded-lg border px-4 text-xs font-bold transition ${
+                active
+                  ? "border-[#004F71] bg-[#004F71] text-white shadow-sm"
+                  : "border-[#D1D1D1] bg-white text-[#242424] hover:bg-[#F5F5F5]"
+              }`}
+            >
+              {code}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Fluent 2 Two-Column Detail Cards */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <article className="edge-card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-full bg-[#EBF3FC] px-2.5 py-0.5 text-[11px] font-bold text-[#0F6CBD]">
+              {entry.symbolCode}
+            </span>
+            <span className="text-[11px] font-semibold text-[#616161]">{entry.stream}</span>
+          </div>
+          <h2 className="mt-2 text-lg font-bold text-[#242424]">{entry.materialName}</h2>
+
+          <div className="mt-4 rounded-xl border border-[#E0E0E0] bg-[#FAFAFA] p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#004F71]">
               Offline Upcycling Backlog Tip
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-[#111317]">
+            <p className="mt-1.5 text-sm leading-relaxed text-[#242424]">
               {entry.upcyclingBacklogTip}
             </p>
           </div>
 
-          <div className="mt-3 rounded border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950">
+          <div className="mt-4 rounded-lg border border-[#F5D67B] bg-[#FFF9E6] p-3 text-xs text-[#664100]">
             <strong>Contamination Guard:</strong> {entry.contaminationGuard}
           </div>
-        </div>
+        </article>
 
-        <div className="flex flex-col justify-between gap-4">
-          <div className="rounded-lg border border-stone-200 bg-[#F7F6F2] p-4">
-            <p className="font-mono text-[11px] font-bold uppercase text-[#1D4ED8]">
-              Verified Campus / Local Demand Board
+        <div className="flex flex-col gap-4">
+          <article className="edge-card p-5">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#0F6CBD]">
+              Department &amp; Local Demand Board
             </p>
             {entry.departmentDemand ? (
-              <div className="mt-2 space-y-1.5 text-sm">
-                <p className="font-semibold text-[#111317]">{entry.departmentDemand.department}</p>
-                <p className="text-stone-700">
-                  <strong>Spec:</strong> {entry.departmentDemand.requirement}
+              <div className="mt-2.5 space-y-2 text-sm">
+                <p className="font-bold text-[#242424]">{entry.departmentDemand.department}</p>
+                <p className="text-[#616161]">
+                  <strong className="text-[#242424]">Spec:</strong> {entry.departmentDemand.requirement}
                 </p>
-                <p className="font-mono text-xs font-semibold text-[#D97706]">
+                <div className="rounded-lg bg-[#E6F4EA] px-3 py-2 text-xs font-semibold text-[#107C10]">
                   {entry.departmentDemand.indicativeExchange}
-                </p>
+                </div>
               </div>
             ) : (
-              <p className="mt-2 text-sm text-stone-600">
-                No reuse demand (prohibited / residual stream). Log in transition audit only.
+              <p className="mt-2 text-sm text-[#616161]">
+                Prohibited or residual stream - log in the UG Legon transition audit only.
               </p>
             )}
-          </div>
+          </article>
 
-          <div className="rounded-lg border border-stone-800 bg-[#111317] p-4 text-stone-100">
-            <p className="font-mono text-[11px] font-bold uppercase text-[#D97706]">
+          <article className="rounded-xl bg-[#003654] p-5 text-white shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#FFCC05]">
               Sustainability Psycho-Education
             </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-200">
+            <p className="mt-2 text-sm leading-relaxed text-[#EBF3FC]">
               {entry.psychoEducation}
             </p>
-          </div>
+          </article>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

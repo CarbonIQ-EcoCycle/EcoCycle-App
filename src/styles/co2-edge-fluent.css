@@ -1,0 +1,151 @@
+/* ============================================================================
+ * CO2 E.D.G.E. - Enterprise UI Tokens (Microsoft Fluent 2 x MTN MoMo Standard)
+ * ============================================================================ */
+:root {
+  /* Fluent 2 Neutral Surface Ramp */
+  --edge-canvas: #F5F5F5;
+  --edge-surface: #FFFFFF;
+  --edge-surface-subtle: #FAFAFA;
+  --edge-stroke: #E0E0E0;
+  --edge-stroke-strong: #D1D1D1;
+  --edge-ink-1: #242424;
+  --edge-ink-2: #616161;
+  --edge-ink-3: #707070;
+
+  /* MoMo / Enterprise Brand Ramp */
+  --edge-navy-deep: #003654;
+  --edge-navy-mid: #004F71;
+  --edge-brand-blue: #0F6CBD;
+  --edge-brand-hover: #115EA3;
+  --edge-gold: #FFCC05;
+  --edge-gold-ink: #1B1A19;
+
+  /* Strict Semantic Signal Ramp */
+  --edge-ok-bg: #E6F4EA;
+  --edge-ok-fg: #107C10;
+  --edge-warn-bg: #FFF4CE;
+  --edge-warn-fg: #8A5300;
+  --edge-danger-bg: #FDE7E9;
+  --edge-danger-fg: #C50F1F;
+
+  /* Fluent 2 Soft Elevation */
+  --edge-shadow-2: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 2px rgba(0, 0, 0, 0.04);
+  --edge-shadow-4: 0 2px 6px rgba(0, 0, 0, 0.08), 0 0 2px rgba(0, 0, 0, 0.04);
+  --edge-shadow-8: 0 6px 16px rgba(0, 0, 0, 0.12), 0 0 2px rgba(0, 0, 0, 0.06);
+}
+
+.edge-app-shell {
+  font-family: "Segoe UI", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, "Inter", Roboto, sans-serif;
+  background-color: var(--edge-canvas);
+  color: var(--edge-ink-1);
+  -webkit-font-smoothing: antialiased;
+}
+
+.edge-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.edge-card {
+  background: var(--edge-surface);
+  border: 1px solid var(--edge-stroke);
+  border-radius: 12px;
+  box-shadow: var(--edge-shadow-2);
+  transition: box-shadow 150ms cubic-bezier(0.33, 0, 0.67, 1), border-color 150ms ease;
+}
+
+.edge-card:hover {
+  box-shadow: var(--edge-shadow-4);
+  border-color: var(--edge-stroke-strong);
+}
+
+.edge-hero-card {
+  background: linear-gradient(135deg, var(--edge-navy-deep) 0%, var(--edge-navy-mid) 100%);
+  color: #FFFFFF;
+  border-radius: 16px;
+  box-shadow: var(--edge-shadow-8);
+}
+
+.edge-btn-primary {
+  min-height: 42px;
+  border-radius: 8px;
+  background-color: var(--edge-brand-blue);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 150ms ease, transform 80ms ease;
+}
+
+.edge-btn-primary:hover {
+  background-color: var(--edge-brand-hover);
+}
+
+.edge-btn-primary:active {
+  transform: scale(0.99);
+}
+
+.edge-btn-gold {
+  min-height: 42px;
+  border-radius: 8px;
+  background-color: var(--edge-gold);
+  color: var(--edge-gold-ink);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: filter 150ms ease;
+}
+
+.edge-btn-gold:hover {
+  filter: brightness(0.96);
+}
+
+.edge-btn-secondary {
+  min-height: 42px;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  color: var(--edge-ink-1);
+  border: 1px solid var(--edge-stroke-strong);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 150ms ease;
+}
+
+.edge-btn-secondary:hover {
+  background-color: #F3F2F1;
+}
+
+/* Custom Fluent-style sleek range slider */
+.edge-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background: #D1D1D1;
+  outline: none;
+}
+
+.edge-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #0F6CBD;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}

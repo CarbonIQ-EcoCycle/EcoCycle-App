@@ -1,14 +1,16 @@
 "use client";
 
 import React from "react";
+import Co2EdgeShell from "../../components/Co2EdgeShell";
 import SymbolBacklogPanel from "../../components/SymbolBacklogPanel";
 
 export default function SymbolBacklogPage() {
   return (
-    <main className="min-h-screen bg-[#F7F6F2] px-4 py-8 text-[#111317]">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <SymbolBacklogPanel />
-      </div>
-    </main>
+    <Co2EdgeShell
+      moduleTitle="Circular & Symbol Backlog"
+      moduleSubtitle="Offline O(1) Upcycling & UG Department Demand"
+    >
+      <SymbolBacklogPanel />
+    </Co2EdgeShell>
   );
 }

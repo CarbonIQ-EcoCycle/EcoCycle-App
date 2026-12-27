@@ -1,3 +1,4 @@
+import Co2EdgeTopSuiteBar from "../components/Co2EdgeTopSuiteBar";
 import React, { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
@@ -30,6 +31,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={jakarta.variable}>
       <body className="font-sans antialiased">
+        <Co2EdgeTopSuiteBar />
         <Suspense fallback={<div className="min-h-screen bg-[#F7F6F2]" />}>
           <AppShell>{children}</AppShell>
         </Suspense>

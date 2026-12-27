@@ -2,6 +2,7 @@
  * CO2 E.D.G.E. - Enterprise UI Tokens (Microsoft Fluent 2 x MTN MoMo Standard)
  * ============================================================================ */
 :root {
+  /* Fluent 2 Neutral Surface Ramp */
   --edge-canvas: #F5F5F5;
   --edge-surface: #FFFFFF;
   --edge-surface-subtle: #FAFAFA;
@@ -11,6 +12,7 @@
   --edge-ink-2: #616161;
   --edge-ink-3: #707070;
 
+  /* MoMo / Enterprise Brand Ramp */
   --edge-navy-deep: #003654;
   --edge-navy-mid: #004F71;
   --edge-brand-blue: #0F6CBD;
@@ -18,6 +20,7 @@
   --edge-gold: #FFCC05;
   --edge-gold-ink: #1B1A19;
 
+  /* Strict Semantic Signal Ramp */
   --edge-ok-bg: #E6F4EA;
   --edge-ok-fg: #107C10;
   --edge-warn-bg: #FFF4CE;
@@ -25,6 +28,7 @@
   --edge-danger-bg: #FDE7E9;
   --edge-danger-fg: #C50F1F;
 
+  /* Fluent 2 Soft Elevation */
   --edge-shadow-2: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 2px rgba(0, 0, 0, 0.04);
   --edge-shadow-4: 0 2px 6px rgba(0, 0, 0, 0.08), 0 0 2px rgba(0, 0, 0, 0.04);
   --edge-shadow-8: 0 6px 16px rgba(0, 0, 0, 0.12), 0 0 2px rgba(0, 0, 0, 0.06);
@@ -80,6 +84,10 @@
   background-color: var(--edge-brand-hover);
 }
 
+.edge-btn-primary:active {
+  transform: scale(0.99);
+}
+
 .edge-btn-gold {
   min-height: 42px;
   border-radius: 8px;
@@ -119,6 +127,7 @@
   background-color: #F3F2F1;
 }
 
+/* Custom Fluent-style sleek range slider */
 .edge-slider {
   -webkit-appearance: none;
   appearance: none;

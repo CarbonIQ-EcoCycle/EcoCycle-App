@@ -48,3 +48,6 @@ upgrade_ecocycle_cbam.ps1
 
 clean_ecocycle_copy.ps1
 apk-dist/
+
+.vercel
+.env*

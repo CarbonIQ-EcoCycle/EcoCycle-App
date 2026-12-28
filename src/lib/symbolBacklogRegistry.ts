@@ -1,4 +1,4 @@
-// CO2 E.D.G.E. // Circular (EcoCycle) â€” Offline O(1) Standard-Symbol Backlog,
+// CO2 E.D.G.E. // Circular (EcoCycle)  -  Offline O(1) Standard-Symbol Backlog,
 // Campus Department Demand Board & Sustainability Psycho-Education Registry.
 // Zero cloud LLM calls required for standard packaging symbols.
 
@@ -45,9 +45,9 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
       indicativeExchange: "Indicative: GHS 1.50 - 3.00 / bottle or Eco-Club credit (confirmed on-site; Act 987 non-custodial)",
     },
     psychoEducation:
-      "Glass is infinitely reusable without chemical leaching, unlike scratched plastics or microwaved melamine â€” overcoming the 'throwaway habit' protects both lab budgets and coastal sand.",
+      "Glass is infinitely reusable without chemical leaching, unlike scratched plastics or microwaved melamine  -  overcoming the 'throwaway habit' protects both lab budgets and coastal sand.",
     contaminationGuard:
-      "Never mix broken window glass or ceramics into bottle glass â€” different melting points ruin glass recovery batches.",
+      "Never mix broken window glass or ceramics into bottle glass  -  different melting points ruin glass recovery batches.",
   },
   "PET 01": {
     symbolCode: "PET 01",
@@ -56,12 +56,12 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
     upcyclingBacklogTip:
       "Empty, rinse briefly, twist off the HDPE/PP cap, scan the GRA excise QR offline for anti-duplicate credit, and drop in a campus walk-by bin.",
     departmentDemand: {
-      department: "UG Sanitation Clubs (GAYO / Campus Drop Bins â€” Track 1 rPET)",
+      department: "UG Sanitation Clubs (GAYO / Campus Drop Bins  -  Track 1 rPET)",
       requirement: "Dry, cap-separated PET bottles (zero food oil)",
       indicativeExchange: "Club leaderboard / partner canteen voucher (Act 987 non-custodial)",
     },
     psychoEducation:
-      "A single unrinsed bottle of sugary residue attracts pests and can trigger rejection of an entire collector sack â€” 3 seconds of rinsing protects informal collector income.",
+      "A single unrinsed bottle of sugary residue attracts pests and can trigger rejection of an entire collector sack  -  3 seconds of rinsing protects informal collector income.",
     contaminationGuard:
       "Strictly segregated in PostgreSQL from Track 2 industrial scrap metals.",
   },
@@ -70,7 +70,7 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
     materialName: "Rigid Polypropylene Tubs & Woven-PP ('Ghana Must Go') Sacks",
     stream: "DOMESTIC_PLASTIC_PACKAGING",
     upcyclingBacklogTip:
-      "Reuse woven-PP sacks strictly for dry-waste backhaul and outer transport â€” never hot-food contact. Rinse rigid PP tubs for collector batching.",
+      "Reuse woven-PP sacks strictly for dry-waste backhaul and outer transport  -  never hot-food contact. Rinse rigid PP tubs for collector batching.",
     departmentDemand: {
       department: "Accra Roaming Collector & Vendor Backhaul Loops",
       requirement: "Intact woven-PP sacks or clean, oil-free rigid PP bowls",
@@ -79,11 +79,11 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
     psychoEducation:
       "Many people mistake checkered woven-PP sacks for natural jute because of the weave. Checking the polymer code prevents microplastic shedding into food.",
     contaminationGuard:
-      "Do NOT confuse thermoset melamine bowls with recyclable PP 05 â€” melamine cannot be melted or recycled and leaches under boiling stews.",
+      "Do NOT confuse thermoset melamine bowls with recyclable PP 05  -  melamine cannot be melted or recycled and leaches under boiling stews.",
   },
   "PS 06": {
     symbolCode: "PS 06",
-    materialName: "Expanded Polystyrene (EPS / Styrofoam â€” Banned Jan 1, 2027)",
+    materialName: "Expanded Polystyrene (EPS / Styrofoam  -  Banned Jan 1, 2027)",
     stream: "NON_RECYCLABLE_RESIDUAL",
     upcyclingBacklogTip:
       "Log in the UG Legon Transition Audit (with surcharge & thermal-leak tags) and transition vendors to sugarcane bagasse, sanitized leaves, or clay asanka.",
@@ -121,7 +121,7 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
       indicativeExchange: "Market scrap rate negotiated on-site at hub weighbridge",
     },
     psychoEducation:
-      "Recycling secondary aluminium saves ~95% of the electricity required for primary smelting â€” giving Ghana's low-carbon grid a major industrial edge once provenance is auditable.",
+      "Recycling secondary aluminium saves ~95% of the electricity required for primary smelting  -  giving Ghana's low-carbon grid a major industrial edge once provenance is auditable.",
     contaminationGuard:
       "Isolated in database enum CBAM_SCRAP_METAL; never mix domestic plastics into metal manifests.",
   },

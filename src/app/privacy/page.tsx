@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PrivacyInquiryForm from "./PrivacyInquiryForm";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy â€” EcoCycle Field OS",
+  title: "Privacy Policy  -  EcoCycle Field OS",
   description: "Privacy Policy and Google Play Data Safety disclosures for EcoCycle Field OS (com.ecocycle.app).",
 };
 
@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
             Google Play Data Safety &amp; Ghana Data Protection Act (Act 843)
           </p>
-          <h1 className="text-3xl font-bold tracking-tight">EcoCycle Field OS â€” Privacy Policy</h1>
+          <h1 className="text-3xl font-bold tracking-tight">EcoCycle Field OS  -  Privacy Policy</h1>
           <p className="text-sm text-neutral-600">
             Package ID: <code className="rounded bg-neutral-200 px-1.5 py-0.5 text-xs">com.ecocycle.app</code> &middot; Domain: <code className="rounded bg-neutral-200 px-1.5 py-0.5 text-xs">https://eco-cycle-app-iota.vercel.app</code> &middot; Effective: December 23, 2026
           </p>

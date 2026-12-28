@@ -1,8 +1,16 @@
 "use client";
 
+import { SuiteIcon } from "./SuiteIcons";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import "../styles/co2-edge-fluent.css";
+import Co2EdgeLogo, { Co2TextMark } from "./Co2EdgeLogo";
+
+function renderSuiteAppIcon(id: string) {
+  if (id === "hardware") return <SuiteIcon name="edge-hardware" size={16} tone="cyan" />;
+  if (id === "circular") return <SuiteIcon name="waste-scan" size={16} tone="cyan" />;
+  return <SuiteIcon name="dvla-chassis" size={16} tone="gold" />;
+}
 
 const SUITE_APPS = [
   {
@@ -66,24 +74,14 @@ export default function Co2EdgeTopSuiteBar() {
               onClick={() => setLauncherOpen((v) => !v)}
               className="flex h-8 w-8 items-center justify-center rounded-md text-white/90 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-[#FFCC05]"
             >
-              <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <circle cx="4" cy="4" r="1.6" />
-                <circle cx="10" cy="4" r="1.6" />
-                <circle cx="16" cy="4" r="1.6" />
-                <circle cx="4" cy="10" r="1.6" />
-                <circle cx="10" cy="10" r="1.6" />
-                <circle cx="16" cy="10" r="1.6" />
-                <circle cx="4" cy="16" r="1.6" />
-                <circle cx="10" cy="16" r="1.6" />
-                <circle cx="16" cy="16" r="1.6" />
-              </svg>
+              <SuiteIcon name="suite-switcher" size={18} tone="gold" />
             </button>
 
             {launcherOpen && (
               <div className="absolute left-0 mt-2 w-72 rounded-xl border border-[#D1D1D1] bg-white p-2 text-[#242424] shadow-xl">
                 <div className="border-b border-[#E0E0E0] px-2.5 py-2">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#616161]">
-                    CO2 E.D.G.E. Suite
+                    <Co2TextMark /> Suite
                   </p>
                   <p className="text-xs text-[#616161]">
                     Environmental Data, Governance &amp; Edge
@@ -105,7 +103,7 @@ export default function Co2EdgeTopSuiteBar() {
                           {app.badge}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#242424]">{app.name}</p>
+                          <p className="text-sm font-semibold text-[#242424]"><span className="inline-flex items-center gap-1.5">{renderSuiteAppIcon(app.id)}<span>{app.name}</span></span></p>
                           <p className="text-xs text-[#616161]">{app.desc}</p>
                         </div>
                       </a>
@@ -120,7 +118,7 @@ export default function Co2EdgeTopSuiteBar() {
             <span className="flex h-6 w-6 items-center justify-center rounded bg-[#FFCC05] text-[11px] font-extrabold text-[#003654]">
               C2
             </span>
-            <span className="text-sm font-bold tracking-tight text-white">CO2 E.D.G.E.</span>
+            <span className="text-sm font-bold tracking-tight text-white"><Co2EdgeLogo size="compact" /></span>
             <span className="hidden border-l border-white/20 pl-2 text-xs text-[#CCDCE3] sm:inline">
               {MODULE_LABEL}
             </span>
@@ -139,9 +137,7 @@ export default function Co2EdgeTopSuiteBar() {
                     ? "bg-white/15 text-[#FFCC05]"
                     : "text-white/85 hover:bg-white/10 hover:text-white"
                 }`}
-              >
-                {app.name}
-              </a>
+              ><span className="inline-flex items-center gap-1.5">{renderSuiteAppIcon(app.id)}<span>{app.name}</span></span></a>
             );
           })}
         </nav>

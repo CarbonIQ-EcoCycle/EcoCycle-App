@@ -1,28 +1,40 @@
 'use client';
 
+import { SuiteIcon } from "./SuiteIcons";
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Home,
-  ScanLine,
-  QrCode,
-  Truck,
   Scale,
-  BarChart3,
   LogIn,
   Wifi,
   WifiOff,
-  Activity,
-} from 'lucide-react';
+} from "lucide-react";
+
+const WasteScanSuiteIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
+  <SuiteIcon name="waste-scan" size={18} tone="cyan" className={className} />
+);
+const WalkBySuiteIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
+  <SuiteIcon name="air-sensor" size={18} tone="ochre" className={className} />
+);
+const CollectorSuiteIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
+  <SuiteIcon name="collector-route" size={18} tone="ochre" className={className} />
+);
+const HubSuiteIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
+  <SuiteIcon name="weighbridge-lock" size={18} tone="steel" className={className} />
+);
+const ImpactSuiteIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
+  <SuiteIcon name="mrv-verified" size={18} tone="steel" className={className} />
+);
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home },
-  { href: '/scan', label: 'Scan', icon: ScanLine },
-  { href: '/walk-by', label: 'Walk-By', icon: QrCode },
-  { href: '/collector', label: 'Collector', icon: Truck },
-  { href: '/hub', label: 'Hub', icon: Scale },
-  { href: '/dashboard', label: 'Impact', icon: BarChart3 },
+  { href: '/scan', label: 'Scan', icon: WasteScanSuiteIcon },
+  { href: '/walk-by', label: 'Walk-By', icon: WalkBySuiteIcon },
+  { href: '/collector', label: 'Collector', icon: CollectorSuiteIcon },
+  { href: '/hub', label: 'Hub', icon: HubSuiteIcon },
+  { href: '/dashboard', label: 'Impact', icon: ImpactSuiteIcon },
 ];
 
 function EcoCycleLogoMark() {
@@ -103,7 +115,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               title="Open CarbonIQ Edge (Smoke, Cooling & HX711 Scale Console)"
               className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1 text-[11px] font-bold text-stone-200 hover:border-amber-400 hover:text-white transition"
             >
-              <Activity className="h-3.5 w-3.5 text-amber-400" />
+              <SuiteIcon name="edge-hardware" size={15} tone="cyan" />
               <span>Edge</span>
             </a>
 

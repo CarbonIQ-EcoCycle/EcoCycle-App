@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { SYMBOL_BACKLOG_REGISTRY, SymbolBacklogEntry } from "../lib/symbolBacklogRegistry";
 
 const SYMBOL_KEYS = Object.keys(SYMBOL_BACKLOG_REGISTRY);
@@ -38,9 +39,7 @@ export default function SymbolBacklogPanel() {
               Instant zero-cloud upcycling tips, verified University of Ghana department demand, and behavioral sustainability guidance.
             </p>
           </div>
-          <a href="/scan" className="edge-btn-gold">
-            Open Scanner
-          </a>
+          <Link href="/scan" className="edge-btn-gold">Open Scanner</Link>
         </div>
 
         {/* Search Input + Quick Symbol Tiles */}

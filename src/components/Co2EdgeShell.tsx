@@ -1,5 +1,6 @@
 "use client";
 
+import { SuiteIcon } from "./SuiteIcons";
 import React from "react";
 import Link from "next/link";
 import "../styles/co2-edge-fluent.css";
@@ -8,6 +9,42 @@ interface Co2EdgeShellProps {
   moduleTitle: string;
   moduleSubtitle: string;
   children: React.ReactNode;
+}
+
+function renderShellNavIcon(item: {
+  id?: string;
+  href?: string;
+  localHref?: string;
+  name?: string;
+  label?: string;
+  title?: string;
+}) {
+  const key = `${item.id ?? ""} ${item.localHref ?? ""} ${item.href ?? ""} ${item.name ?? ""} ${item.label ?? ""} ${item.title ?? ""}`.toLowerCase();
+  if (/\/water\b|ch-06|\bwater\b/.test(key)) {
+    return <SuiteIcon name="water-shield" size={16} tone="cyan" />;
+  }
+  if (/\/co2-edge\b|hardware|\bedge\b/.test(key)) {
+    return <SuiteIcon name="edge-hardware" size={16} tone="cyan" />;
+  }
+  if (/\/backlog\b|\/scan\b|circular|backlog|ecocycle/.test(key)) {
+    return <SuiteIcon name="waste-scan" size={16} tone="cyan" />;
+  }
+  if (/dvla|mobility|\bvin\b/.test(key)) {
+    return <SuiteIcon name="dvla-chassis" size={16} tone="gold" />;
+  }
+  if (/footprint|supply|briquette/.test(key)) {
+    return <SuiteIcon name="clean-supply" size={16} tone="ochre" />;
+  }
+  if (/\/collector\b|collector/.test(key)) {
+    return <SuiteIcon name="collector-route" size={16} tone="ochre" />;
+  }
+  if (/\/hub\b|weighbridge/.test(key)) {
+    return <SuiteIcon name="weighbridge-lock" size={16} tone="steel" />;
+  }
+  if (/\/gold\b|clean gold/.test(key)) {
+    return <SuiteIcon name="clean-gold" size={16} tone="gold" />;
+  }
+  return <SuiteIcon name="mrv-verified" size={16} tone="cyan" />;
 }
 
 const SUITE_APPS = [
@@ -47,9 +84,7 @@ export default function Co2EdgeShell({
       <div className="border-b border-[#E0E0E0] bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs text-[#616161]">
-            <Link href="/" className="font-medium text-[#0F6CBD] hover:underline">
-              Home
-            </Link>
+            <Link href="/" className="font-medium text-[#0F6CBD] hover:underline"><span className="inline-flex items-center gap-1.5"><SuiteIcon name="mrv-verified" size={15} tone="cyan" /><span>Home</span></span></Link>
             <span>/</span>
             <span className="font-semibold text-[#242424]">{moduleTitle}</span>
             <span className="hidden text-[#707070] sm:inline">&middot; {moduleSubtitle}</span>
@@ -95,7 +130,7 @@ export default function Co2EdgeShell({
                 >
                   {app.badge}
                 </span>
-                {app.label}
+                <span className="inline-flex items-center gap-2">{renderShellNavIcon(app)}<span>{app.label}</span></span>
               </a>
             );
           })}

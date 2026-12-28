@@ -1,5 +1,6 @@
 "use client";
 
+import { SuiteIcon } from "./SuiteIcons";
 import React from "react";
 import Link from "next/link";
 import "../styles/co2-edge-fluent.css";
@@ -24,10 +25,8 @@ export default function Co2EdgeHeroLaunchpad() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/scan" className="edge-btn-gold">
-            Open Scanner
-          </Link>
-          <Link href="/backlog" className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/20">Symbol Backlog</Link>
+          <Link href="/scan" className="edge-btn-gold"><span className="inline-flex items-center gap-1.5"><SuiteIcon name="waste-scan" size={16} tone="steel" /><span>Open Scanner</span></span></Link>
+          <Link href="/backlog" className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/20"><span className="inline-flex items-center gap-1.5"><SuiteIcon name="waste-scan" size={16} tone="cyan" /><span>Symbol Backlog</span></span></Link>
         </div>
       </div>
 
@@ -37,9 +36,9 @@ export default function Co2EdgeHeroLaunchpad() {
             href="/backlog"
             className="rounded-xl border border-white/15 bg-white/10 p-3.5 text-left text-white transition hover:border-[#FFCC05]/60 hover:bg-white/15"
           >
-            <span className="inline-block rounded bg-[#FFCC05]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FFCC05]">
+            <div className="mb-2 flex items-center justify-between gap-2"><span className="inline-block rounded bg-[#FFCC05]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FFCC05]">
               0 GPU
-            </span>
+            </span><span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white"><SuiteIcon name="waste-scan" size={18} tone="cyan" /></span></div>
             <p className="mt-1.5 text-sm font-bold text-white">Symbol Backlog</p>
             <p className="mt-0.5 text-xs text-[#CCDCE3]">PAP 21, GL 70 & Demand</p>
           </Link>
@@ -47,9 +46,9 @@ export default function Co2EdgeHeroLaunchpad() {
             href="/collector"
             className="rounded-xl border border-white/15 bg-white/10 p-3.5 text-left text-white transition hover:border-[#FFCC05]/60 hover:bg-white/15"
           >
-            <span className="inline-block rounded bg-[#FFCC05]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FFCC05]">
+            <div className="mb-2 flex items-center justify-between gap-2"><span className="inline-block rounded bg-[#FFCC05]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FFCC05]">
               FIELD
-            </span>
+            </span><span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white"><SuiteIcon name="collector-route" size={18} tone="ochre" /></span></div>
             <p className="mt-1.5 text-sm font-bold text-white">Collector Feed</p>
             <p className="mt-0.5 text-xs text-[#CCDCE3]">Stage-1 Gate Dispatch</p>
           </Link>
@@ -57,9 +56,9 @@ export default function Co2EdgeHeroLaunchpad() {
             href="/hub"
             className="rounded-xl border border-white/15 bg-white/10 p-3.5 text-left text-white transition hover:border-[#FFCC05]/60 hover:bg-white/15"
           >
-            <span className="inline-block rounded bg-[#FFCC05]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FFCC05]">
+            <div className="mb-2 flex items-center justify-between gap-2"><span className="inline-block rounded bg-[#FFCC05]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FFCC05]">
               HUB
-            </span>
+            </span><span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white"><SuiteIcon name="weighbridge-lock" size={18} tone="cyan" /></span></div>
             <p className="mt-1.5 text-sm font-bold text-white">Weighbridge</p>
             <p className="mt-0.5 text-xs text-[#CCDCE3]">Stage-2 +/-15% Lock</p>
           </Link>
@@ -67,9 +66,9 @@ export default function Co2EdgeHeroLaunchpad() {
             href="/dashboard"
             className="rounded-xl border border-white/15 bg-white/10 p-3.5 text-left text-white transition hover:border-[#FFCC05]/60 hover:bg-white/15"
           >
-            <span className="inline-block rounded bg-[#FFCC05]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FFCC05]">
+            <div className="mb-2 flex items-center justify-between gap-2"><span className="inline-block rounded bg-[#FFCC05]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FFCC05]">
               IMPACT
-            </span>
+            </span><span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white"><SuiteIcon name="mrv-verified" size={18} tone="cyan" /></span></div>
             <p className="mt-1.5 text-sm font-bold text-white">Live Dashboard</p>
             <p className="mt-0.5 text-xs text-[#CCDCE3]">Zero-PII Zone Analytics</p>
           </Link>

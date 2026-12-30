@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Home, LogIn } from "lucide-react";
 import { SuiteIcon } from "./SuiteIcons";
 import { Co2TextMark } from "./Co2EdgeLogo";
+import { EcoCycleLogoMark, SuiteAppLogo } from "./SuiteBrandLogos";
 import "../styles/co2-edge-fluent.css";
 
 function renderSuiteAppIcon(id: string) {
@@ -68,24 +69,6 @@ const DESKTOP_NAV = [
   { href: "/dashboard", label: "Impact", tooltip: "Zone recovery & impact stats", icon: ImpactIcon },
 ];
 
-function EcoCycleLogoMark() {
-  return (
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#D97706] text-[#111317] shadow-xs ring-1 ring-white/15">
-      <svg viewBox="0 0 28 28" className="h-4 w-4" fill="none" aria-hidden="true">
-        <circle cx="14" cy="14" r="9.5" stroke="#111317" strokeWidth="2.3" strokeDasharray="44 14" />
-        <path
-          d="M19.5 6.8L22.6 9.5L18.8 11.4"
-          stroke="#111317"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <rect x="10.5" y="10.5" width="7" height="7" rx="1.5" stroke="#111317" strokeWidth="2" />
-      </svg>
-    </span>
-  );
-}
-
 export default function Co2EdgeTopSuiteBar() {
   const pathname = usePathname();
   const [launcherOpen, setLauncherOpen] = useState(false);
@@ -117,6 +100,7 @@ export default function Co2EdgeTopSuiteBar() {
       className="sticky top-0 z-50 h-12 border-b border-white/10 bg-[#003654] text-white shadow-sm"
       style={{ fontFamily: '"Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", sans-serif' }}
     >
+      <div aria-hidden="true" data-kente-hairline="1" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[2px]" style={{ background: "linear-gradient(90deg, #FFCC05 0%, #FFCC05 26%, #D97706 26%, #D97706 50%, #06B6D4 50%, #06B6D4 80%, #C50F1F 80%, #C50F1F 92%, #FFCC05 92%, #FFCC05 100%)" }} />
       {(launcherOpen || helpOpen) && (
         <div
           className="fixed inset-0 z-40"
@@ -165,15 +149,10 @@ export default function Co2EdgeTopSuiteBar() {
                           isCurrent ? "bg-[#EBF3FC] ring-1 ring-[#0F6CBD]/30" : "hover:bg-[#F5F5F5]"
                         }`}
                       >
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#004F71] text-[10px] font-bold text-[#FFCC05]">
-                          {app.badge}
-                        </span>
+                        <SuiteAppLogo app={app.id} className="h-8 w-8 shrink-0" />
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-[#242424]">
-                            <span className="inline-flex items-center gap-1.5">
-                              {renderSuiteAppIcon(app.id)}
-                              <span>{app.name}</span>
-                            </span>
+                            {app.name}
                           </p>
                           <p className="text-[11px] text-[#616161] truncate">{app.desc}</p>
                         </div>
@@ -185,8 +164,8 @@ export default function Co2EdgeTopSuiteBar() {
             )}
           </div>
 
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            <EcoCycleLogoMark />
+          <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="EcoCycle Home">
+            <EcoCycleLogoMark className="h-8 w-8 shrink-0" />
             <span className="text-sm font-extrabold tracking-tight text-white">EcoCycle</span>
           </Link>
         </div>

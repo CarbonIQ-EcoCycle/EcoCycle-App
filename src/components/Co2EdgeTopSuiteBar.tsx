@@ -1,90 +1,156 @@
 "use client";
 
-import { SuiteIcon } from "./SuiteIcons";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Home, LogIn } from "lucide-react";
+import { SuiteIcon } from "./SuiteIcons";
+import { Co2TextMark } from "./Co2EdgeLogo";
 import "../styles/co2-edge-fluent.css";
-import Co2EdgeLogo, { Co2TextMark } from "./Co2EdgeLogo";
 
 function renderSuiteAppIcon(id: string) {
   if (id === "hardware") return <SuiteIcon name="edge-hardware" size={16} tone="cyan" />;
   if (id === "circular") return <SuiteIcon name="waste-scan" size={16} tone="cyan" />;
-  return <SuiteIcon name="dvla-chassis" size={16} tone="gold" />;
+  return <SuiteIcon name="clean-supply" size={16} tone="gold" />;
 }
 
 const SUITE_APPS = [
   {
-    id: "hardware",
-    name: "Hardware & Water",
-    desc: "CH-02 Grill Kiosk & CH-06 Home Water MRV",
-    href: "https://carboniq-edge.vercel.app/co2-edge",
-    localHref: "/co2-edge",
-    badge: "EDGE",
-  },
-  {
     id: "circular",
-    name: "Circular & Scanner",
-    desc: "Offline Symbol Backlog, UG Demand & rPET",
+    name: "EcoCycle",
+    desc: "Waste scanner & symbol guide",
     href: "https://eco-cycle-app-iota.vercel.app/backlog",
     localHref: "/backlog",
     badge: "ECO",
   },
   {
     id: "mobility",
-    name: "Mobility & DVLA",
-    desc: "Accra Supply, EV Triage & 2027 VIN Check",
-    href: "https://carbon-iq-app.vercel.app/dvla-check",
-    localHref: "/dvla-check",
-    badge: "MOVE",
+    name: "CarbonIQ",
+    desc: "Clean supply, impact & VIN",
+    href: "https://carbon-iq-app.vercel.app/",
+    localHref: "/",
+    badge: "CIQ",
+  },
+  {
+    id: "hardware",
+    name: "Edge",
+    desc: "Air & water sensors",
+    href: "https://carboniq-edge.vercel.app/co2-edge",
+    localHref: "/co2-edge",
+    badge: "EDGE",
   },
 ];
 
 const ACTIVE_MODULE = "circular";
-const MODULE_LABEL = "Circular Field OS";
+
+const WasteScanIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) => (
+  <SuiteIcon name="waste-scan" size={16} tone="cyan" className={className} />
+);
+const WalkByIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) => (
+  <SuiteIcon name="air-sensor" size={16} tone="ochre" className={className} />
+);
+const CollectorIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) => (
+  <SuiteIcon name="collector-route" size={16} tone="ochre" className={className} />
+);
+const HubIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) => (
+  <SuiteIcon name="weighbridge-lock" size={16} tone="cyan" className={className} />
+);
+const ImpactIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) => (
+  <SuiteIcon name="mrv-verified" size={16} tone="gold" className={className} />
+);
+
+const DESKTOP_NAV = [
+  { href: "/", label: "Home", tooltip: "EcoCycle overview & quick actions", icon: Home },
+  { href: "/scan", label: "Scan", tooltip: "AI waste & GRA bottle scanner", icon: WasteScanIcon },
+  { href: "/walk-by", label: "Walk-By", tooltip: "Campus packaging & air audit", icon: WalkByIcon },
+  { href: "/collector", label: "Pickups", tooltip: "Collector feed & Stage-1 dispatch", icon: CollectorIcon },
+  { href: "/hub", label: "Hub", tooltip: "Weighbridge & Stage-2 lock", icon: HubIcon },
+  { href: "/dashboard", label: "Impact", tooltip: "Zone recovery & impact stats", icon: ImpactIcon },
+];
+
+function EcoCycleLogoMark() {
+  return (
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#D97706] text-[#111317] shadow-xs ring-1 ring-white/15">
+      <svg viewBox="0 0 28 28" className="h-4 w-4" fill="none" aria-hidden="true">
+        <circle cx="14" cy="14" r="9.5" stroke="#111317" strokeWidth="2.3" strokeDasharray="44 14" />
+        <path
+          d="M19.5 6.8L22.6 9.5L18.8 11.4"
+          stroke="#111317"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <rect x="10.5" y="10.5" width="7" height="7" rx="1.5" stroke="#111317" strokeWidth="2" />
+      </svg>
+    </span>
+  );
+}
 
 export default function Co2EdgeTopSuiteBar() {
+  const pathname = usePathname();
   const [launcherOpen, setLauncherOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
     const on = () => setIsOnline(true);
     const off = () => setIsOnline(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLauncherOpen(false);
+        setHelpOpen(false);
+      }
+    };
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
+    window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
+      window.removeEventListener("keydown", onKey);
     };
   }, []);
 
   return (
-    <div
-      className="relative z-50 h-12 border-b border-white/10 bg-[#003654] text-white shadow-sm"
+    <header
+      className="sticky top-0 z-50 h-12 border-b border-white/10 bg-[#003654] text-white shadow-sm"
       style={{ fontFamily: '"Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", sans-serif' }}
     >
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4">
-        <div className="flex items-center gap-2.5">
-          {/* Microsoft 365 9-Dot Waffle App Switcher */}
+      {(launcherOpen || helpOpen) && (
+        <div
+          className="fixed inset-0 z-40"
+          aria-hidden="true"
+          onClick={() => {
+            setLauncherOpen(false);
+            setHelpOpen(false);
+          }}
+        />
+      )}
+
+      <div className="relative z-50 mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <div className="flex items-center gap-2 min-w-0">
+          {/* 9-Dot App Switcher */}
           <div className="relative">
             <button
               type="button"
-              aria-label="Open CO2 E.D.G.E. App Switcher"
+              aria-label="Switch app"
+              title="Switch CO2 E.D.G.E. app"
               aria-expanded={launcherOpen}
-              onClick={() => setLauncherOpen((v) => !v)}
+              onClick={() => {
+                setHelpOpen(false);
+                setLauncherOpen((v) => !v);
+              }}
               className="flex h-8 w-8 items-center justify-center rounded-md text-white/90 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-[#FFCC05]"
             >
               <SuiteIcon name="suite-switcher" size={18} tone="gold" />
             </button>
 
             {launcherOpen && (
-              <div className="absolute left-0 mt-2 w-72 rounded-xl border border-[#D1D1D1] bg-white p-2 text-[#242424] shadow-xl">
-                <div className="border-b border-[#E0E0E0] px-2.5 py-2">
+              <div className="absolute left-0 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-[#D1D1D1] bg-white p-2 text-[#242424] shadow-xl z-50">
+                <div className="border-b border-[#E0E0E0] px-2.5 py-1.5">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#616161]">
-                    <Co2TextMark /> Suite
-                  </p>
-                  <p className="text-xs text-[#616161]">
-                    Environmental Data, Governance &amp; Edge
+                    <Co2TextMark /> Apps
                   </p>
                 </div>
                 <div className="mt-1 space-y-1">
@@ -95,16 +161,21 @@ export default function Co2EdgeTopSuiteBar() {
                         key={app.id}
                         href={isCurrent ? app.localHref : app.href}
                         onClick={() => setLauncherOpen(false)}
-                        className={`flex items-start gap-3 rounded-lg p-2.5 transition ${
+                        className={`flex items-center gap-2.5 rounded-lg p-2 transition ${
                           isCurrent ? "bg-[#EBF3FC] ring-1 ring-[#0F6CBD]/30" : "hover:bg-[#F5F5F5]"
                         }`}
                       >
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#004F71] text-[10px] font-bold text-[#FFCC05]">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#004F71] text-[10px] font-bold text-[#FFCC05]">
                           {app.badge}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#242424]"><span className="inline-flex items-center gap-1.5">{renderSuiteAppIcon(app.id)}<span>{app.name}</span></span></p>
-                          <p className="text-xs text-[#616161]">{app.desc}</p>
+                          <p className="text-xs font-bold text-[#242424]">
+                            <span className="inline-flex items-center gap-1.5">
+                              {renderSuiteAppIcon(app.id)}
+                              <span>{app.name}</span>
+                            </span>
+                          </p>
+                          <p className="text-[11px] text-[#616161] truncate">{app.desc}</p>
                         </div>
                       </a>
                     );
@@ -114,49 +185,132 @@ export default function Co2EdgeTopSuiteBar() {
             )}
           </div>
 
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded bg-[#FFCC05] text-[11px] font-extrabold text-[#003654]">
-              C2
-            </span>
-            <span className="text-sm font-bold tracking-tight text-white"><Co2EdgeLogo size="compact" /></span>
-            <span className="hidden border-l border-white/20 pl-2 text-xs text-[#CCDCE3] sm:inline">
-              {MODULE_LABEL}
-            </span>
+          <Link href="/" className="flex items-center gap-2 shrink-0">
+            <EcoCycleLogoMark />
+            <span className="text-sm font-extrabold tracking-tight text-white">EcoCycle</span>
           </Link>
         </div>
 
-        <nav className="hidden items-center gap-1 md:flex">
-          {SUITE_APPS.map((app) => {
-            const active = app.id === ACTIVE_MODULE;
+        {/* Desktop 1-word Nav with Instant Hover Tooltips */}
+        <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          {DESKTOP_NAV.map(({ href, label, tooltip, icon: Icon }) => {
+            const active = pathname === href;
             return (
-              <a
-                key={app.id}
-                href={active ? app.localHref : app.href}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+              <Link
+                key={href}
+                href={href}
+                title={tooltip}
+                aria-label={`${label}: ${tooltip}`}
+                className={`group relative flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                   active
                     ? "bg-white/15 text-[#FFCC05]"
-                    : "text-white/85 hover:bg-white/10 hover:text-white"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
                 }`}
-              ><span className="inline-flex items-center gap-1.5">{renderSuiteAppIcon(app.id)}<span>{app.name}</span></span></a>
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+                <span
+                  role="tooltip"
+                  className="pointer-events-none hidden sm:block absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#111317] px-2.5 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg ring-1 ring-white/15 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                >
+                  {tooltip}
+                </span>
+              </Link>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-              isOnline ? "bg-white/15 text-white" : "bg-[#FFCC05] text-[#003654]"
+            title={isOnline ? "Online" : "Offline queue active"}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              isOnline ? "bg-white/10 text-white" : "bg-[#FFCC05] text-[#003654]"
             }`}
           >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                isOnline ? "bg-[#6CCB5F]" : "bg-[#C50F1F]"
-              }`}
-            />
-            {isOnline ? "Online" : "Offline"}
+            <span className={`h-2 w-2 rounded-full ${isOnline ? "bg-[#6CCB5F]" : "bg-[#C50F1F]"}`} />
+            <span className="hidden sm:inline">{isOnline ? "Online" : "Offline"}</span>
           </span>
+
+          <Link
+            href="/login"
+            title="Sign in to EcoCycle"
+            aria-label="Sign in to EcoCycle"
+            className={`group relative inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-bold transition ${
+              pathname === "/login"
+                ? "border-[#FFCC05] bg-[#FFCC05] text-[#003654]"
+                : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+            }`}
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">Sign In</span>
+            <span
+              role="tooltip"
+              className="pointer-events-none hidden sm:block absolute right-0 top-full z-50 mt-2 whitespace-nowrap rounded-lg bg-[#111317] px-2.5 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg ring-1 ring-white/15 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              Sign in to sync batches
+            </span>
+          </Link>
+
+          {/* Collapsible "?" Guide + Extra Tools (Symbol Backlog, Clean Gold) */}
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="Quick guide"
+              title="Quick guide & more tools"
+              aria-expanded={helpOpen}
+              onClick={() => {
+                setLauncherOpen(false);
+                setHelpOpen((v) => !v);
+              }}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-white/10 text-xs font-bold text-white hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-[#FFCC05]"
+            >
+              ?
+            </button>
+
+            {helpOpen && (
+              <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-[#D1D1D1] bg-white p-3.5 text-[#242424] shadow-xl z-50">
+                <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-2">
+                  <p className="text-xs font-bold text-[#111317]">Quick Guide</p>
+                  <button
+                    type="button"
+                    onClick={() => setHelpOpen(false)}
+                    className="text-xs font-semibold text-[#616161] hover:text-[#111317]"
+                  >
+                    Close
+                  </button>
+                </div>
+                <ul className="mt-2.5 space-y-2 text-xs text-[#374151]">
+                  <li>
+                    <strong className="text-[#111317]">Scan:</strong> Classify plastics, glass, or scrap offline.
+                  </li>
+                  <li>
+                    <strong className="text-[#111317]">Pickups &amp; Hub:</strong> Dispatch collectors and lock weighbridge weights.
+                  </li>
+                  <li>
+                    <strong className="text-[#111317]">Walk-By &amp; Impact:</strong> Log campus audits and view zone recovery.
+                  </li>
+                </ul>
+                <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-[#E5E7EB] pt-2.5">
+                  <Link
+                    href="/backlog"
+                    onClick={() => setHelpOpen(false)}
+                    className="rounded-lg bg-[#F5F5F5] px-2.5 py-1.5 text-center text-[11px] font-bold text-[#111317] hover:bg-[#E5E7EB]"
+                  >
+                    Symbol Guide
+                  </Link>
+                  <Link
+                    href="/gold"
+                    onClick={() => setHelpOpen(false)}
+                    className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-center text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                  >
+                    Clean Gold
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </header>
   );
 }

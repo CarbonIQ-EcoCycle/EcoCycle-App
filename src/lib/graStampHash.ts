@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { getSharedSupabase } from '@/lib/supabase';
 
 const LOCAL_HASH_CACHE_KEY = 'ecocycle_gra_stamp_hashes_v1';
 const OFFLINE_QUEUE_KEY = 'ecocycle_gra_offline_queue_v1';
@@ -22,15 +23,8 @@ export interface QueuedGraDrop {
   queuedAt: string;
 }
 
-let cachedClient: SupabaseClient | null = null;
-
 export function getEcoCyclePublicSupabase(): SupabaseClient | null {
-  if (cachedClient) return cachedClient;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) return null;
-  cachedClient = createClient(url, anonKey);
-  return cachedClient;
+  return getSharedSupabase();
 }
 
 export function normalizeGraStampPayload(rawPayload: string): string {

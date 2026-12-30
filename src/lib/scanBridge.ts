@@ -1,6 +1,6 @@
 'use client';
 
-import { createClient } from '@supabase/supabase-js';
+import { getSharedSupabase } from '@/lib/supabase';
 import type { IdentifierType, MaterialClassId } from '@/lib/taxonomy';
 import { db as existingDexie } from '@/lib/offlineDb';
 
@@ -101,7 +101,8 @@ export async function saveWasteScanEvent(
 
   if (url && anonKey && typeof navigator !== 'undefined' && navigator.onLine) {
     try {
-      const supabase = createClient(url, anonKey);
+      const supabase = getSharedSupabase();
+      if (!supabase) throw new Error('Supabase client not configured');
       const { data: sessionData } = await supabase.auth.getSession();
       const userId = sessionData.session?.user?.id ?? null;
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { createClient } from '@supabase/supabase-js';
+import { getSharedSupabase } from '@/lib/supabase';
 import {
   SEED_GOLD_LOTS,
   type CleanGoldLot,
@@ -12,10 +12,7 @@ import {
 } from '@/lib/cleanGoldLedger';
 
 function getClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  if (!url || !anonKey || url.includes('placeholder')) return null;
-  return createClient(url, anonKey);
+  return getSharedSupabase();
 }
 
 function mapLotRow(r: Record<string, unknown>): CleanGoldLot {

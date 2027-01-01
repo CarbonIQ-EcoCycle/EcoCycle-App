@@ -2,6 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 :root {
@@ -29,3 +30,110 @@ body {
 .pb-safe {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
+
+/* ECO_CO2_EDGE_BRIDGE_START */
+.ec-co2edge-bridge {
+  margin: 20px auto;
+  max-width: 1080px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  border-left: 4px solid #d4af37;
+  background: linear-gradient(135deg, #193b33 0%, #102621 100%);
+  color: #f5f7f6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.ec-co2edge-left {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.ec-co2edge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(212, 175, 55, 0.16);
+  color: #f5cf5b;
+}
+
+.ec-co2edge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.ec-co2edge-title {
+  margin: 8px 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #ffffff;
+}
+
+.ec-co2edge-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(245, 247, 246, 0.86);
+  max-width: 620px;
+}
+
+.ec-co2edge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ec-co2edge-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: opacity 0.15s ease;
+}
+
+.ec-co2edge-btn-gold {
+  background: linear-gradient(90deg, #b88917, #f5cf5b, #d4af37);
+  color: #14171f;
+}
+
+.ec-co2edge-btn-gold:hover {
+  opacity: 0.92;
+}
+
+.ec-co2edge-btn-ghost {
+  background: transparent;
+  color: #d1fae5;
+  border-color: rgba(209, 250, 229, 0.4);
+}
+
+.ec-co2edge-btn-ghost:hover {
+  opacity: 0.88;
+}
+
+.ec-co2edge-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+/* ECO_CO2_EDGE_BRIDGE_END */

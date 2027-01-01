@@ -159,6 +159,18 @@ export default function Co2EdgeTopSuiteBar() {
                       </a>
                     );
                   })}
+                  <div className="mt-2 border-t border-slate-100 pt-2">
+                    <a
+                      href="https://carbon-iq-app.vercel.app/suite"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setLauncherOpen(false)}
+                      className="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold text-[#003654] hover:bg-slate-50"
+                    >
+                      <span>Explore all apps</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </a>
+                  </div>
                 </div>
               </div>
             )}

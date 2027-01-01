@@ -12,7 +12,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "EcoCycle - Turning Waste Into Worth",
+  title: 'EcoCycle - Packaging Scanner, Walk-By Drops & Hub Weigh-In',
   description:
     "Offline-first AI waste scanner, recycling symbol guide, collector pickups, and hub weighbridge verification.",
 };

@@ -248,7 +248,7 @@ export default function LoginPage() {
             >
               Email Address
             </label>
-            <input
+            <input name="auth-email"
               id="auth-email"
               type="email"
               required
@@ -266,7 +266,7 @@ export default function LoginPage() {
             >
               Password
             </label>
-            <input
+            <input name="auth-password"
               id="auth-password"
               type="password"
               required
@@ -310,7 +310,7 @@ export default function LoginPage() {
                 >
                   Assigned Pilot Zone
                 </label>
-                <select
+                <select name="auth-zone"
                   id="auth-zone"
                   value={zoneCode}
                   onChange={(e) => setZoneCode(e.target.value)}

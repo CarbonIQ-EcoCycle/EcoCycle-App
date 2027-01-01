@@ -92,7 +92,7 @@ export default function DatasetFlywheelCard({
         </div>
 
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#F7F6F2] px-3 py-1.5 text-xs font-semibold text-[#111317] ring-1 ring-[#D6D3CD]">
-          <input
+          <input id="eco-datasetflywheelcard-input" name="eco-datasetflywheelcard-input"
             type="checkbox"
             checked={enabled}
             onChange={(e) => onToggle(e.target.checked)}

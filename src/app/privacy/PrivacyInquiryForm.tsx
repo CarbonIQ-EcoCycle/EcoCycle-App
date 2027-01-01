@@ -48,10 +48,10 @@ export default function PrivacyInquiryForm() {
       </p>
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
-          <label className="mb-1 block text-xs font-semibold uppercase text-neutral-600">
+          <label htmlFor="eco-privacyinquiryform-select" className="mb-1 block text-xs font-semibold uppercase text-neutral-600">
             Inquiry Type
           </label>
-          <select
+          <select id="eco-privacyinquiryform-select" name="eco-privacyinquiryform-select"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
@@ -63,10 +63,10 @@ export default function PrivacyInquiryForm() {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold uppercase text-neutral-600">
+          <label htmlFor="eco-privacyinquiryform-describe-your-privacy-or-dat" className="mb-1 block text-xs font-semibold uppercase text-neutral-600">
             Request Summary (avoid passwords or sensitive numbers)
           </label>
-          <textarea
+          <textarea id="eco-privacyinquiryform-describe-your-privacy-or-dat" name="eco-privacyinquiryform-describe-your-privacy-or-dat"
             required
             rows={3}
             value={details}

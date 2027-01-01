@@ -625,7 +625,7 @@ export default function ScanPage() {
               </button>
             )}
           </div>
-          <input
+          <input name="vehicle-vin-input"
             id="vehicle-vin-input"
             type="text"
             maxLength={24}
@@ -642,7 +642,7 @@ export default function ScanPage() {
 
       {/* Camera & Upload Viewfinder Card */}
       <section className="rounded-2xl border border-[#D6D3CD] bg-white p-4 shadow-sm sm:p-5">
-        <input
+        <input id="eco-page-input" name="eco-page-input" aria-label={"Upload file"}
           ref={cameraInputRef}
           type="file"
           accept="image/*"
@@ -650,7 +650,7 @@ export default function ScanPage() {
           onChange={handleFileChange}
           className="hidden"
         />
-        <input
+        <input id="eco-page-input-1" name="eco-page-input-1" aria-label={"Upload file"}
           ref={uploadInputRef}
           type="file"
           accept="image/*"
@@ -846,7 +846,7 @@ export default function ScanPage() {
               </span>
             )}
           </div>
-          <select
+          <select name="material-class-select"
             id="material-class-select"
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value as MaterialClassId)}
@@ -875,7 +875,7 @@ export default function ScanPage() {
                 >
                   DOT Code / Battery QR / OEM Part ID
                 </label>
-                <input
+                <input name="asset-id-input"
                   id="asset-id-input"
                   type="text"
                   placeholder="e.g., DOT 1U7L 3421 or QR URI"
@@ -892,7 +892,7 @@ export default function ScanPage() {
                 >
                   Identifier Type
                 </label>
-                <select
+                <select name="id-type-select"
                   id="id-type-select"
                   value={identifierType}
                   onChange={(e) => setIdentifierType(e.target.value as IdentifierType)}
@@ -917,7 +917,7 @@ export default function ScanPage() {
                 >
                   Alloy / Chemistry / Polymer Grade
                 </label>
-                <input
+                <input name="alloy-grade-input"
                   id="alloy-grade-input"
                   type="text"
                   placeholder="e.g., ULAB_12V, AL_CAST, FE_LOW_CU, PP-EPDM"
@@ -929,7 +929,7 @@ export default function ScanPage() {
 
               <div className="flex items-end">
                 <label className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
-                  <input
+                  <input id="eco-page-input-2" name="eco-page-input-2"
                     type="checkbox"
                     checked={hazardFlag}
                     onChange={(e) => setHazardFlag(e.target.checked)}
@@ -951,7 +951,7 @@ export default function ScanPage() {
             >
               {scanMode === 'auto' ? 'Garage / Fleet Hub Zone' : 'Pilot Zone (Zero PII)'}
             </label>
-            <select
+            <select name="zone-select"
               id="zone-select"
               value={zoneCode}
               onChange={(e) => setZoneCode(e.target.value)}
@@ -973,7 +973,7 @@ export default function ScanPage() {
               >
                 Est. Weight (kg) — Price Negotiated On-Site
               </label>
-              <input
+              <input name="weight-input"
                 id="weight-input"
                 type="number"
                 step="0.1"

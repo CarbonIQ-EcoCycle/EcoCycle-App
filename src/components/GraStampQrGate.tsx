@@ -170,7 +170,7 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block text-xs font-semibold">
           Sanitation Club
-          <select
+          <select id="eco-grastampqrgate-select" name="eco-grastampqrgate-select"
             value={clubCode}
             onChange={(e) => setClubCode(e.target.value)}
             className="mt-1 w-full rounded-xl border border-[#111317]/20 bg-[#F7FAF8] px-3 py-2 text-xs font-medium"
@@ -185,7 +185,7 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
 
         <label className="block text-xs font-semibold">
           Walk-By Digital Drop Bin
-          <select
+          <select id="eco-grastampqrgate-select-1" name="eco-grastampqrgate-select-1"
             value={binCode}
             onChange={(e) => setBinCode(e.target.value)}
             className="mt-1 w-full rounded-xl border border-[#111317]/20 bg-[#F7FAF8] px-3 py-2 text-xs font-medium"
@@ -231,7 +231,7 @@ export default function GraStampQrGate({ onBottleVerified }: GraStampQrGateProps
         }}
         className="mt-3 flex gap-2"
       >
-        <input
+        <input id="eco-grastampqrgate-or-enter-paste-gra-stamp-ser" name="eco-grastampqrgate-or-enter-paste-gra-stamp-ser" aria-label={"Or enter/paste GRA stamp serial (e.g., GH-26-XXXX...)"}
           type="text"
           value={manualStamp}
           onChange={(e) => setManualStamp(e.target.value)}

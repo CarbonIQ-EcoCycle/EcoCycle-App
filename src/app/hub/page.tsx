@@ -320,7 +320,7 @@ export default function HubPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="sm:col-span-2 block text-xs font-semibold text-[#181B22]">
                 Batch UUID (click a row on right or paste)
-                <input
+                <input id="eco-page-xxxxxxxx-xxxx-4xxx-yxxx-xxxx" name="eco-page-xxxxxxxx-xxxx-4xxx-yxxx-xxxx"
                   value={batchUuid}
                   onChange={(e) => setBatchUuid(e.target.value)}
                   placeholder="xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
@@ -330,7 +330,7 @@ export default function HubPage() {
 
               <label className="block text-xs font-semibold text-[#181B22]">
                 Weighbridge Gross (kg)
-                <input
+                <input id="eco-page-10-50" name="eco-page-10-50"
                   type="number"
                   step="0.01"
                   min="0.01"
@@ -401,7 +401,7 @@ export default function HubPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block text-xs font-semibold">
                   Scrap Metal Category
-                  <select
+                  <select id="eco-page-select" name="eco-page-select"
                     value={metalCategory}
                     onChange={(e) => {
                       const val = e.target.value as 'aluminium_scrap' | 'ferrous_iron_steel_scrap';
@@ -417,7 +417,7 @@ export default function HubPage() {
 
                 <label className="block text-xs font-semibold">
                   Scrap Origin Type
-                  <select
+                  <select id="eco-page-select-1" name="eco-page-select-1"
                     value={scrapOrigin}
                     onChange={(e) => setScrapOrigin(e.target.value as 'post_consumer' | 'pre_consumer_industrial')}
                     className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs"
@@ -431,7 +431,7 @@ export default function HubPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block text-xs font-semibold">
                   Downstream CBAM CN Code
-                  <select
+                  <select id="eco-page-select-2" name="eco-page-select-2"
                     value={cnCode}
                     onChange={(e) => setCnCode(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-[#D6E3DC] bg-[#F7F6F2] px-3 py-2 text-xs font-mono"
@@ -446,7 +446,7 @@ export default function HubPage() {
 
                 <label className="block text-xs font-semibold">
                   Weighbridge Ticket Reference
-                  <input
+                  <input id="eco-page-e-g-wb-acc-2026-0041" name="eco-page-e-g-wb-acc-2026-0041"
                     value={ticketRef}
                     onChange={(e) => setTicketRef(e.target.value)}
                     placeholder="e.g. WB-ACC-2026-0041"
@@ -458,7 +458,7 @@ export default function HubPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label className="sm:col-span-2 block text-xs font-semibold">
                   Receiving Smelter / Hub Facility Name
-                  <input
+                  <input id="eco-page-e-g-tema-secondary-aluminium" name="eco-page-e-g-tema-secondary-aluminium"
                     value={facilityName}
                     onChange={(e) => setFacilityName(e.target.value)}
                     placeholder="e.g. Tema Secondary Aluminium Yard"
@@ -468,7 +468,7 @@ export default function HubPage() {
 
                 <label className="block text-xs font-semibold">
                   Country (ISO-2)
-                  <input
+                  <input id="eco-page-input" name="eco-page-input"
                     maxLength={2}
                     value={facilityCountry}
                     onChange={(e) => setFacilityCountry(e.target.value.toUpperCase())}
@@ -480,7 +480,7 @@ export default function HubPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block text-xs font-semibold">
                   Impurity / Moisture Deduction (%)
-                  <input
+                  <input id="eco-page-input-3" name="eco-page-input-3"
                     type="number"
                     step="0.1"
                     min="0"
@@ -493,7 +493,7 @@ export default function HubPage() {
 
                 <label className="block text-xs font-semibold">
                   Scale Calibration Date (Optional)
-                  <input
+                  <input id="eco-page-input-4" name="eco-page-input-4"
                     type="date"
                     value={calDate}
                     onChange={(e) => setCalDate(e.target.value)}

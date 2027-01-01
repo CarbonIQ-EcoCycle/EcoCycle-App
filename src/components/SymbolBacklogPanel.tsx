@@ -44,7 +44,7 @@ export default function SymbolBacklogPanel() {
 
         {/* Search Input + Quick Symbol Tiles */}
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <input
+          <input id="eco-symbolbacklogpanel-filter-symbol-or-material-e-" name="eco-symbolbacklogpanel-filter-symbol-or-material-e-" aria-label={"Filter symbol or material (e.g. PAP 21, GL 70, PET 01)..."}
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}

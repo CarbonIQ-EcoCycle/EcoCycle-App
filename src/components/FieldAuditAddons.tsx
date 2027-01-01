@@ -73,7 +73,7 @@ export default function FieldAuditAddons({
           </div>
         </div>
 
-        <input
+        <input id="eco-fieldauditaddons-auto-read-from-bottle-photo-" name="eco-fieldauditaddons-auto-read-from-bottle-photo-" aria-label={"Auto-read from bottle photo or type 603... EAN-13"}
           type="text"
           inputMode="numeric"
           maxLength={14}
@@ -111,7 +111,7 @@ export default function FieldAuditAddons({
 
         {materialClass === 'RIGID_PP_PET' && (
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#D6D3CD] bg-white px-3 py-2 text-xs font-semibold text-[#111317]">
-            <input
+            <input id="eco-fieldauditaddons-input" name="eco-fieldauditaddons-input"
               type="checkbox"
               checked={capSeparated}
               onChange={(e) => onCapSeparatedChange(e.target.checked)}
@@ -163,7 +163,7 @@ export default function FieldAuditAddons({
       {/* 3. Commercial Grill Kiosk / Night-Spot Tag (Smoke + Cooling + Briquettes Loop) */}
       <div className="border-t border-[#D6D3CD] pt-2.5">
         <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#D6D3CD] bg-white px-3 py-2 text-xs font-semibold text-[#111317]">
-          <input
+          <input id="eco-fieldauditaddons-input-1" name="eco-fieldauditaddons-input-1"
             type="checkbox"
             checked={commercialKiosk}
             onChange={(e) => onCommercialKioskChange(e.target.checked)}

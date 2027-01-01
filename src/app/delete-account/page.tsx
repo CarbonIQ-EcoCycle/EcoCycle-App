@@ -90,10 +90,10 @@ export default function DeleteAccountPage() {
           <h2 className="text-base font-semibold">Step 2: Request Permanent Cloud Account Deletion</h2>
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-neutral-600">
+              <label htmlFor="eco-page-enter-your-ecocycle-user-id-" className="mb-1 block text-xs font-semibold uppercase text-neutral-600">
                 Registered Account Identifier (User ID, Handle, or Registered Contact)
               </label>
-              <input
+              <input id="eco-page-enter-your-ecocycle-user-id-" name="eco-page-enter-your-ecocycle-user-id-"
                 type="text"
                 required
                 value={identifier}
@@ -103,10 +103,10 @@ export default function DeleteAccountPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-neutral-600">
+              <label htmlFor="eco-page-select" className="mb-1 block text-xs font-semibold uppercase text-neutral-600">
                 Reason (Optional)
               </label>
-              <select
+              <select id="eco-page-select" name="eco-page-select"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"

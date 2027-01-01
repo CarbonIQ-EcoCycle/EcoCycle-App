@@ -401,20 +401,20 @@ export default function CleanGoldProvenancePage() {
           {/* Workshop & Piece Inputs */}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
+              <label htmlFor="eco-page-input" className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
                 Licensed Workshop (Act 1140)
               </label>
-              <input
+              <input id="eco-page-input" name="eco-page-input"
                 value={workshopName}
                 onChange={(e) => setWorkshopName(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2 text-xs font-bold text-[#111317]"
               />
             </div>
             <div>
-              <label className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
+              <label htmlFor="eco-page-select" className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
                 GoldBod Fabricator License
               </label>
-              <select
+              <select id="eco-page-select" name="eco-page-select"
                 value={workshopCat}
                 onChange={(e) => setWorkshopCat(e.target.value as GoldBodCategory)}
                 className="mt-1 w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2 text-xs font-bold text-[#111317]"
@@ -428,20 +428,20 @@ export default function CleanGoldProvenancePage() {
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
+              <label htmlFor="eco-page-input-1" className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
                 Piece Description
               </label>
-              <input
+              <input id="eco-page-input-1" name="eco-page-input-1"
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2 text-xs font-bold text-[#111317]"
               />
             </div>
             <div>
-              <label className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
+              <label htmlFor="eco-page-input-2" className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
                 Piece Gross Weight (g)
               </label>
-              <input
+              <input id="eco-page-input-2" name="eco-page-input-2"
                 type="number"
                 step="0.5"
                 min="0.5"
@@ -451,10 +451,10 @@ export default function CleanGoldProvenancePage() {
               />
             </div>
             <div>
-              <label className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
+              <label htmlFor="eco-page-select-3" className="block font-mono text-[10px] font-bold uppercase text-[#57534E]">
                 Assay Fineness
               </label>
-              <select
+              <select id="eco-page-select-3" name="eco-page-select-3"
                 value={fineness}
                 onChange={(e) => setFineness(Number(e.target.value) as FinenessGrade)}
                 className="mt-1 w-full rounded-xl border border-[#D6D3CD] bg-white px-3 py-2 text-xs font-bold text-[#111317]"
@@ -469,10 +469,10 @@ export default function CleanGoldProvenancePage() {
           </div>
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[#D6D3CD] bg-white px-3 py-2">
-            <label className="font-mono text-[11px] font-bold text-[#57534E]">
+            <label htmlFor="eco-page-input-4" className="font-mono text-[11px] font-bold text-[#57534E]">
               Per-Piece Bench Filings / Scrap Loss (g):
             </label>
-            <input
+            <input id="eco-page-input-4" name="eco-page-input-4"
               type="number"
               step="0.25"
               min="0"
@@ -550,7 +550,7 @@ export default function CleanGoldProvenancePage() {
               }}
               className="mt-3 flex gap-2"
             >
-              <input
+              <input id="eco-page-verify-gh-gold-xxxxxx-live" name="eco-page-verify-gh-gold-xxxxxx-live" aria-label={"Verify GH-GOLD-XXXXXX live..."}
                 value={lookupId}
                 onChange={(e) => setLookupId(e.target.value.toUpperCase())}
                 placeholder="Verify GH-GOLD-XXXXXX live..."

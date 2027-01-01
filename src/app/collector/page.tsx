@@ -269,7 +269,7 @@ export default function CollectorPage() {
         </p>
 
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <select
+          <select id="eco-page-select" name="eco-page-select" aria-label={"Select option"}
             value={stream}
             onChange={(e) => setStream(e.target.value as StreamType)}
             className="rounded-xl border border-[#D6D3CD] bg-white px-3 py-2.5 text-xs font-bold text-[#111317] focus:border-[#D97706] focus:outline-none"
@@ -278,7 +278,7 @@ export default function CollectorPage() {
             <option value="CBAM_SCRAP_METAL">EU CBAM Scrap Metal</option>
           </select>
 
-          <select
+          <select id="eco-page-select-1" name="eco-page-select-1" aria-label={"Select option"}
             value={zoneCode}
             onChange={(e) => setZoneCode(e.target.value)}
             className="rounded-xl border border-[#D6D3CD] bg-white px-3 py-2.5 text-xs font-bold text-[#111317] focus:border-[#D97706] focus:outline-none"

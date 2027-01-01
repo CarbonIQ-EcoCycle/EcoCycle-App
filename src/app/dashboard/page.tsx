@@ -210,7 +210,7 @@ export default function DashboardPage() {
               Dual-Track Impact &amp; Provenance Ledger
             </h1>
             <p className="text-xs text-white/80 max-w-2xl">
-              Strict regulatory separation: domestic packaging &amp; ambient PM2.5 telemetry stay isolated for Ghana EPA, while EU/UK CBAM tracks verified secondary iron, steel, and aluminium scrap only.
+              Strict regulatory separation: domestic packaging &amp; ambient PM<sub>2.5</sub> telemetry stay isolated for Ghana EPA, while EU/UK CBAM tracks verified secondary iron, steel, and aluminium scrap only.
             </p>
           </div>
 
@@ -237,7 +237,7 @@ export default function DashboardPage() {
           >
             <span className="flex items-center gap-2">
               <BarChart3 className="h-4 w-4 shrink-0" />
-              Track 1: Ghana EPA &middot; Packaging &amp; PM2.5 (Non-CBAM)
+              Track 1: Ghana EPA &middot; Packaging &amp; PM<sub>2.5</sub> (Non-CBAM)
             </span>
             <span className="font-mono text-[11px] opacity-80">{totalScans} scans</span>
           </button>
@@ -347,11 +347,11 @@ export default function DashboardPage() {
             <section className="rounded-2xl border border-[#D6E3DC] bg-white p-5 space-y-3">
               <h2 className="text-sm font-bold text-[#111317] flex items-center gap-2">
                 <Wind className="h-4 w-4 text-[#D97706]" />
-                Humidity-Calibrated Ambient PM2.5
+                Humidity-Calibrated Ambient PM<sub>2.5</sub>
               </h2>
               {airRows.length === 0 ? (
                 <p className="text-xs text-[#4A635C]">
-                  No ambient air readings recorded yet. Hourly humidity-calibrated PM2.5 data will appear here once campus air monitors come online.
+                  No ambient air readings recorded yet. Hourly humidity-calibrated PM<sub>2.5</sub> data will appear here once campus air monitors come online.
                 </p>
               ) : (
                 <div className="space-y-2">

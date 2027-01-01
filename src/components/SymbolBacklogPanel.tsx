@@ -30,7 +30,7 @@ export default function SymbolBacklogPanel() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-[#FFCC05]">
-              CO2 E.D.G.E. &middot; Offline O(1) Circular Intelligence
+              CO<sub>2</sub> E.D.G.E. &middot; Offline O(1) Circular Intelligence
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-white md:text-3xl">
               Packaging Symbols &amp; UG Campus Demand

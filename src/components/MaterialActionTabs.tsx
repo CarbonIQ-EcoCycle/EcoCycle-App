@@ -43,7 +43,7 @@ function resolveGuide(materialClass: string): MaterialGuide {
       localSafetyTips: [
         'Cemented Security Fence (Local Practice): Clean broken glass shards are commonly embedded into fresh mortar atop compound walls as an anti-intruder barrier.',
         'If reusing shards on a cemented wall, keep shards uniform, embed at least half their height in wet mortar, and never sweep leftover dust into street drains.',
-        'Higher-Value Alternative: Granulating intact or broken glass at a hub eliminates cut hazards and turns dead glass into revenue-bearing paving aggregate.',
+        'Higher-Value Alternative: Crushing glass into cullet at a collection hub reduces cut hazards and supplies aggregate for paving blocks.',
       ],
       safetyWarning:
         'SAFETY GUARD: Never crush or handle broken glass bare-handed. Always wear thick leather/cut-resistant gloves, eye goggles, and a dust mask (silica/glass dust hazard).',

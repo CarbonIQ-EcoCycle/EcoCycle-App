@@ -1,5 +1,5 @@
 // CO2 E.D.G.E. // Circular (EcoCycle)  -  Offline O(1) Standard-Symbol Backlog,
-// Campus Department Demand Board & Sustainability Psycho-Education Registry.
+// Campus Department Demand Board & Material Recovery Notes.
 // Zero cloud LLM calls required for standard packaging symbols.
 
 export interface SymbolBacklogEntry {
@@ -12,7 +12,7 @@ export interface SymbolBacklogEntry {
     requirement: string;
     indicativeExchange: string;
   } | null;
-  psychoEducation: string;
+  materialNote: string;
   contaminationGuard: string;
 }
 
@@ -28,8 +28,8 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
       requirement: "Dry, oil-free, unlined paperboard sheets",
       indicativeExchange: "Campus Makerspace material credit (negotiated on-site)",
     },
-    psychoEducation:
-      "Direct reuse beats recycling every time: cutting one clean box into 8x5 index cards saves virgin pulp, water, and hauling energy immediately.",
+    materialNote:
+      "Reusing clean paperboard directly avoids pulping, water use, and transport; flat panels cut cleanly into 8x5 index cards or dividers.",
     contaminationGuard:
       "Check inner wall with a drop of water: if glossy PE film or wax beads up, do NOT put in compost or paper-pulp streams.",
   },
@@ -44,8 +44,8 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
       requirement: "Clean, intact, crack-free clear glass bottles",
       indicativeExchange: "Indicative: GHS 1.50 - 3.00 / bottle or Eco-Club credit (confirmed on-site; Act 987 non-custodial)",
     },
-    psychoEducation:
-      "Glass is infinitely reusable without chemical leaching, unlike scratched plastics or microwaved melamine  -  overcoming the 'throwaway habit' protects both lab budgets and coastal sand.",
+    materialNote:
+      "Intact glass containers can be washed and reused without chemical leaching, cutting replacement costs and single-use container waste.",
     contaminationGuard:
       "Never mix broken window glass or ceramics into bottle glass  -  different melting points ruin glass recovery batches.",
   },
@@ -60,8 +60,8 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
       requirement: "Dry, cap-separated PET bottles (zero food oil)",
       indicativeExchange: "Club leaderboard / partner canteen voucher (Act 987 non-custodial)",
     },
-    psychoEducation:
-      "A single unrinsed bottle of sugary residue attracts pests and can trigger rejection of an entire collector sack  -  3 seconds of rinsing protects informal collector income.",
+    materialNote:
+      "Sugary residue attracts pests and can cause an entire PET sack to be rejected at aggregation; a quick rinse keeps the batch acceptable.",
     contaminationGuard:
       "Strictly segregated in PostgreSQL from Track 2 industrial scrap metals.",
   },
@@ -76,8 +76,8 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
       requirement: "Intact woven-PP sacks or clean, oil-free rigid PP bowls",
       indicativeExchange: "Returnable backhaul deposit / on-site negotiated rate",
     },
-    psychoEducation:
-      "Many people mistake checkered woven-PP sacks for natural jute because of the weave. Checking the polymer code prevents microplastic shedding into food.",
+    materialNote:
+      "Checkered woven-PP sacks look similar to natural jute. Checking the polymer code avoids food-contact use where frayed fibers shed microplastics.",
     contaminationGuard:
       "Do NOT confuse thermoset melamine bowls with recyclable PP 05  -  melamine cannot be melted or recycled and leaches under boiling stews.",
   },
@@ -88,8 +88,8 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
     upcyclingBacklogTip:
       "Log in the UG Legon Transition Audit (with surcharge & thermal-leak tags) and transition vendors to sugarcane bagasse, sanitized leaves, or clay asanka.",
     departmentDemand: null,
-    psychoEducation:
-      "EPS is ~95% air with near-zero informal scrap value, which is why collectors leave it in gutters. Logging substitutes helps EPA Ghana stop 'regrettable swaps' into thin LDPE bags.",
+    materialNote:
+      "EPS is ~95% air with minimal informal scrap value, so collectors rarely pick it up. Logging replacements tracks whether vendors move to reusable ware or thin LDPE films.",
     contaminationGuard:
       "Blocked from collector dispatch manifests and organic BSF streams.",
   },
@@ -104,8 +104,8 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
       requirement: "Dry, plastic-free coconut husks/shells (zero pepper sachets or toothpicks)",
       indicativeExchange: "Weighbridge-verified per-kg feedstock rate (HX711 lock)",
     },
-    psychoEducation:
-      "One stray LDPE pepper sachet or plastic fork inside an organic leaf/husk load triggers a MIL contamination lock and ruins an entire batch for Black Soldier Fly or briquette conversion.",
+    materialNote:
+      "Stray LDPE sachets or plastic cutlery inside leaf and husk loads trigger a contamination hold and make the batch unusable for Black Soldier Fly or briquette processing.",
     contaminationGuard:
       "MIL Outlier Guard: Zero plastic spoons, cutlery films, or shito sachets allowed in organic streams.",
   },
@@ -120,8 +120,8 @@ export const SYMBOL_BACKLOG_REGISTRY: Record<string, SymbolBacklogEntry> = {
       requirement: "Clean, non-mixed aluminium scrap weighed at hub scale",
       indicativeExchange: "Market scrap rate negotiated on-site at hub weighbridge",
     },
-    psychoEducation:
-      "Recycling secondary aluminium saves ~95% of the electricity required for primary smelting  -  giving Ghana's low-carbon grid a major industrial edge once provenance is auditable.",
+    materialNote:
+      "Remelting secondary aluminium uses roughly 95% less electricity than primary smelting, provided alloy sorting and batch provenance are documented.",
     contaminationGuard:
       "Isolated in database enum CBAM_SCRAP_METAL; never mix domestic plastics into metal manifests.",
   },

@@ -127,10 +127,10 @@ export default function SymbolBacklogPanel() {
 
           <article className="rounded-xl bg-[#003654] p-5 text-white shadow-sm">
             <p className="text-xs font-bold uppercase tracking-wide text-[#FFCC05]">
-              Sustainability Psycho-Education
+              Material Note
             </p>
             <p className="mt-2 text-sm leading-relaxed text-[#EBF3FC]">
-              {entry.psychoEducation}
+              {entry.materialNote}
             </p>
           </article>
         </div>
